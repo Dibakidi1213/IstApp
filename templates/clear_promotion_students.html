@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-md-8 mx-auto">
+    <div class="card shadow-sm border-danger">
+      <div class="card-body">
+        <h5 class="card-title text-danger">⚠️ Effacer tous les étudiants de la promotion</h5>
+        <div class="alert alert-danger">
+          <strong>Attention !</strong> Cette action est irréversible et supprimera :
+          <ul class="mb-0 mt-2">
+            <li><strong>{{ student_count }} étudiant{% if student_count > 1 %}s{% endif %}</strong> de la promotion <strong>{{ promotion.name }}</strong></li>
+            <li>Toutes les affectations associées à ces étudiants</li>
+            <li>Toutes les présences associées à ces étudiants</li>
+          </ul>
+          <p class="mb-0 mt-2"><strong>La promotion elle-même sera conservée.</strong></p>
+        </div>
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label">Pour confirmer, tapez <strong>EFFACER</strong> :</label>
+            <input class="form-control" name="confirm" type="text" placeholder="EFFACER" required>
+            <small class="text-muted">Cette action supprimera définitivement tous les étudiants de cette promotion.</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mot de passe administrateur *</label>
+            <input class="form-control" name="admin_password" type="password" 
+                   placeholder="Entrez votre mot de passe administrateur" required 
+                   autocomplete="current-password">
+            <small class="text-muted">Vous devez entrer votre mot de passe administrateur pour confirmer cette action.</small>
+          </div>
+          <div class="btn-group w-100">
+            <button type="submit" class="btn btn-danger">🗑️ Effacer tous les étudiants</button>
+            <a href="{{ url_for('promotion_students', promotion_id=promotion.id) }}" class="btn btn-secondary">❌ Annuler</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+

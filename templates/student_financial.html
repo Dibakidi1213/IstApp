@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .finance-header {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 15px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  }
+
+  .table-card {
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  }
+</style>
+
+<div class="container mt-4">
+  <div class="finance-header animate__animated animate__fadeIn">
+    <div class="row align-items-center">
+      <div class="col-md-8">
+        <h3><i class="fas fa-coins me-2"></i>Situation financière</h3>
+        <p class="lead mb-0">{{ student.full_name }}</p>
+        <p class="mb-0 opacity-75">Historique complet de vos règlements d'enrôlement.</p>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <span class="badge bg-white text-success px-3 py-2 fs-6 shadow-sm">
+          Matricule: {{ student.matricule or 'N/A' }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card mt-3">
+    <div class="card-body p-0">
+      {% if payments %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4 py-3">Date de paiement</th>
+              <th class="py-3">Session d'examen</th>
+              <th class="py-3 text-center">Montant réglé</th>
+              <th class="pe-4 py-3 text-end">Justificatif</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in payments %}
+            <tr>
+              <td class="ps-4">
+                <span class="text-muted"><i class="far fa-calendar-alt me-2"></i>{{ p.payment_date or p.created_at
+                  }}</span>
+              </td>
+              <td>
+                <span class="fw-bold text-dark">{{ p.exam_label }}</span>
+              </td>
+              <td class="text-center">
+                <span
+                  class="badge bg-success bg-opacity-10 text-success px-3 py-2 fs-6 border border-success border-opacity-25 rounded-pill">
+                  {{ "{:,.0f}".format(p.amount) }} {{ p.currency or 'CDF' }}
+                </span>
+              </td>
+              <td class="pe-4 text-end">
+                <a href="{{ url_for('student_receipt', receipt_number=p.receipt_number) }}"
+                  class="btn btn-primary btn-sm rounded-pill px-3">
+                  <i class="fas fa-file-invoice me-1"></i>Voir le reçu
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="p-4 bg-light border-top d-flex justify-content-between align-items-center">
+        <div class="text-secondary fw-bold">TOTAL CUMULÉ</div>
+        <div class="h3 mb-0 text-success fw-bold">{{ "{:,.0f}".format(total_paid) }} {{ (payments[0].currency if
+          payments else 'CDF') }}</div>
+      </div>
+      {% else %}
+      <div class="text-center py-5">
+        <div class="mb-3">
+          <i class="fas fa-file-invoice-dollar fa-4x text-light"></i>
+        </div>
+        <h5 class="text-muted">Aucun paiement enregistré</h5>
+        <p class="text-muted small">Vos transactions s'afficheront ici dès qu'elles seront validées par la perception.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="mt-4 text-center">
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary px-4">
+      <i class="fas fa-arrow-left me-2"></i>Retour au tableau de bord
+    </a>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock %}

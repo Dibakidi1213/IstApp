@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+  .subject-table {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  
+  .action-buttons {
+    display: flex;
+    gap: 0.5rem;
+  }
+  
+  .form-section {
+    background: #f8f9fa;
+    padding: 2rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+  }
+</style>
+
+<div class="container-fluid">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h1 class="mb-2">📚 Gestion des Matières - Admin</h1>
+      <p class="text-muted">Ajoutez, modifiez ou supprimez les matières du système</p>
+    </div>
+  </div>
+
+  <!-- Formulaire d'ajout -->
+  <div class="row mb-4">
+    <div class="col-md-8">
+      <div class="form-section">
+        <h4 class="mb-3">➕ Ajouter une Nouvelle Matière</h4>
+        <form method="POST" action="{{ url_for('presence.admin_list_subjects') }}">
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label for="name" class="form-label">Nom de la Matière *</label>
+              <input type="text" class="form-control" id="name" name="name" required placeholder="Ex: Mathématiques">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="code" class="form-label">Code Matière *</label>
+              <input type="text" class="form-control" id="code" name="code" required placeholder="Ex: MAT101">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label for="description" class="form-label">Description</label>
+              <input type="text" class="form-control" id="description" name="description" placeholder="Description optional">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-success" name="action" value="add">
+            <strong>✅</strong> Ajouter Matière
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau des matières -->
+  <div class="row">
+    <div class="col-md-12">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">📖 Liste des Matières ({{ subjects|length }} matière{% if subjects|length > 1 %}s{% endif %})</h5>
+        </div>
+        {% if subjects %}
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 10%">#</th>
+                  <th style="width: 25%">🎓 Nom</th>
+                  <th style="width: 20%">🔖 Code</th>
+                  <th style="width: 30%">📝 Description</th>
+                  <th style="width: 15%">⚙️ Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for subject in subjects %}
+                <tr>
+                  <td><strong>{{ loop.index }}</strong></td>
+                  <td><strong>{{ subject.name }}</strong></td>
+                  <td><code>{{ subject.code }}</code></td>
+                  <td>
+                    {% if subject.description %}
+                      {{ subject.description }}
+                    {% else %}
+                      <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="action-buttons">
+                      <form method="POST" action="{{ url_for('presence.admin_list_subjects') }}" style="display: inline;">
+                        <input type="hidden" name="subject_id" value="{{ subject.id }}">
+                        <button type="submit" class="btn btn-sm btn-danger" 
+                                name="action" value="delete"
+                                onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette matière?')">
+                          🗑️ Supprimer
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% else %}
+        <div class="card-body">
+          <div class="alert alert-info mb-0">
+            📭 Aucune matière enregistrée. Créez la première en utilisant le formulaire ci-dessus.
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Boutons de retour -->
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <a href="{{ url_for('presence.admin_presence_dashboard') }}" class="btn btn-outline-secondary">
+        ⬅️ Retour Dashboard Admin
+      </a>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card p-3">
+  <h4 class="mb-3">Ré-authentification administrateur</h4>
+  <p class="text-muted">Pour accéder aux outils de réinitialisation, confirmez votre identité en saisissant le mot de passe administrateur.</p>
+
+  <form method="post">
+    <input type="hidden" name="action" value="reauth">
+    <div class="mb-3">
+      <label class="form-label">Mot de passe administrateur</label>
+      <input type="password" name="admin_password" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Valider</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary ms-2">Annuler</a>
+  </form>
+</div>
+{% endblock %}

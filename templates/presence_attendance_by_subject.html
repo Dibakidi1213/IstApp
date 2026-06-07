@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Présences par Matière{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <h1 class="mb-4">📚 Présences par Matière</h1>
+
+    {% if subject_stats %}
+    <div class="row">
+        {% for stats in subject_stats %}
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">{{ stats['subject_name'] }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center mb-3">
+                        <div class="col-md-3">
+                            <p class="mb-1"><small class="text-muted">Total</small></p>
+                            <h4 class="text-primary">{{ stats['total'] }}</h4>
+                        </div>
+                        <div class="col-md-3">
+                            <p class="mb-1"><small class="text-muted">Présent</small></p>
+                            <h4 class="text-success">{{ stats['present'] or 0 }}</h4>
+                        </div>
+                        <div class="col-md-3">
+                            <p class="mb-1"><small class="text-muted">Absent</small></p>
+                            <h4 class="text-danger">{{ stats['absent'] or 0 }}</h4>
+                        </div>
+                        <div class="col-md-3">
+                            <p class="mb-1"><small class="text-muted">Retard</small></p>
+                            <h4 class="text-warning">{{ stats['late'] or 0 }}</h4>
+                        </div>
+                    </div>
+
+                    <!-- Barre de progression -->
+                    {% set rate = ((stats['present'] or 0) / stats['total'] * 100) if stats['total'] > 0 else 0 %}
+                    <div class="progress mb-3" style="height: 20px;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ rate }}%">
+                            {{ "%.1f"|format(rate) }}%
+                        </div>
+                    </div>
+                    <small class="text-muted">Taux de présence: {{ "%.1f"|format(rate) }}%</small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        <i class="fas fa-info-circle"></i> Aucune donnée de présence disponible.
+    </div>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{{ url_for('presence.my_attendance') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour à l'Historique
+        </a>
+    </div>
+</div>
+{% endblock %}

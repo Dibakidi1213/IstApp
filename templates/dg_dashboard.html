@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0 text-gray-800">Directeur Général - Pilotage Stratégique</h1>
+            <p class="text-muted">Vision consolidée en temps réel de l'établissement</p>
+        </div>
+        <div>
+            <span class="badge bg-primary p-2">
+                <i class="bi bi-calendar3 me-1"></i> {{ now.strftime('%d - %m - %Y') if now else stats.today_date }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form action="{{ url_for('dg_dashboard') }}" method="GET" class="row g-2">
+                <div class="col-md-10">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="q" class="form-control border-start-0 ps-0" placeholder="Rechercher un étudiant (Nom, Matricule, Email...)" value="{{ search_query }}">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Rechercher</button>
+                </div>
+            </form>
+            
+            {% if search_query %}
+            <div class="mt-4">
+                <h6>Résultats pour "{{ search_query }}" :</h6>
+                <div class="list-group list-group-flush mt-2">
+                    {% for student in stats.search_results %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <span class="fw-bold">{{ student.full_name }}</span>
+                            <div class="small text-muted">{{ student.promotion }} · {{ student.matricule }}</div>
+                        </div>
+                        <div>
+                            {% if student.is_eligible %}
+                            <span class="badge bg-success">Éligible</span>
+                            {% else %}
+                            <span class="badge bg-danger">Non éligible</span>
+                            <button class="btn btn-sm btn-outline-warning ms-2" data-bs-toggle="modal" data-bs-target="#authorizeModal{{ student.id }}">Autoriser</button>
+                            
+                            <!-- Authorization Modal -->
+                            <div class="modal fade" id="authorizeModal{{ student.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content text-dark">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Autorisation Exceptionnelle</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form action="{{ url_for('dg_authorize_eligibility', student_id=student.id) }}" method="POST">
+                                            <div class="modal-body text-start">
+                                                <p>Vous êtes sur le point de rendre éligible <strong>{{ student.full_name }}</strong> manuellement.</p>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Examen</label>
+                                                    <select name="exam_id" class="form-select" required>
+                                                        {% for exam in stats.exams_list %}
+                                                        <option value="{{ exam.id }}">{{ exam.label }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Local</label>
+                                                    <select name="room_id" class="form-select" required>
+                                                        {% for room in stats.room_occupancy %}
+                                                        <option value="{{ room.id }}">{{ room.name }} (Cap: {{ room.capacity }})</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">N° Place</label>
+                                                    <input type="number" name="seat_number" class="form-control" required min="1">
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                                <button type="submit" class="btn btn-warning">Confirmer l'autorisation</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small">Aucun étudiant trouvé.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <a href="{{ url_for('dg_derogations') }}" class="btn btn-outline-warning btn-lg">
+            Examiner les demandes de dérogation
+        </a>
+    </div>
+
+    <!-- Stats Cards Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 bg-gradient-primary text-white" style="background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1" style="opacity: 0.8;">Total Étudiants</div>
+                            <div class="h4 mb-0 font-weight-bold">{{ stats.total_students }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-people-fill fs-2" style="opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 bg-gradient-success text-white" style="background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1" style="opacity: 0.8;">Taux d'Éligibilité</div>
+                            <div class="h4 mb-0 font-weight-bold">{{ stats.eligibility_rate }}%</div>
+                            <div class="progress progress-sm mt-2" style="height: 5px; background: rgba(255,255,255,0.2);">
+                                <div class="progress-bar bg-white" role="progressbar" style="width: {{ stats.eligibility_rate }}%"></div>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-check-circle-fill fs-2" style="opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 bg-gradient-info text-white" style="background: linear-gradient(135deg, #36b9cc 0%, #258391 100%);">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1" style="opacity: 0.8;">Recouvrement (Enrôlement)</div>
+                            <div class="h4 mb-0 font-weight-bold">{{ "{:,.2f}".format(stats.collected_enrollment) }} CDF</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-cash-coin fs-2" style="opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 bg-gradient-warning text-white" style="background: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1" style="opacity: 0.8;">Badges Générés</div>
+                            <div class="h4 mb-0 font-weight-bold">{{ stats.badges_generated }} / {{ stats.eligible_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-qr-code fs-2" style="opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <!-- Revenue Chart -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Répartition Financière par Catégorie</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area" style="height: 300px;">
+                        <canvas id="financeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Eligibility Pie Chart -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">État d'Éligibilité Global</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-center">
+                    <div class="chart-pie" style="height: 250px;">
+                        <canvas id="eligibilityPieChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="me-2"><i class="bi bi-circle-fill text-success"></i> Éligibles</span>
+                        <span><i class="bi bi-circle-fill text-danger"></i> Non éligibles</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Alerts and Room Occupancy -->
+    <div class="row g-4">
+        <!-- Critical Alerts -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Alertes Critiques</h6>
+                    <span class="badge bg-danger rounded-pill">{{ stats.non_eligible_samples|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if stats.next_exam %}
+                    <div class="alert alert-warning border-0 shadow-sm mb-4 d-flex align-items-center">
+                        <div class="flex-shrink-0 me-3">
+                            <i class="bi bi-clock-history fs-3"></i>
+                        </div>
+                        <div>
+                            <h6 class="alert-heading mb-1">Prochain Examen : <strong>{{ stats.next_exam.label }}</strong></h6>
+                            <p class="mb-0 small">Prévu le {{ stats.next_exam.exam_date }}. 
+                                <span class="fw-bold text-danger">{{ stats.next_exam_non_eligible }}</span> étudiants ne sont pas encore éligibles.</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="list-group list-group-flush">
+                        {% if stats.non_eligible_samples %}
+                            {% for student in stats.non_eligible_samples %}
+                            <div class="list-group-item px-0 border-0 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0 me-3">
+                                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-person-x text-danger"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-0">{{ student.full_name }}</h6>
+                                        <small class="text-muted">{{ student.promotion }} · {{ student.matricule }}</small>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-light text-danger border">Non éligible</span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            <div class="text-center mt-3">
+                                <a href="{{ url_for('eligibility_report') }}" class="btn btn-sm btn-outline-primary">Voir tous les blocages</a>
+                            </div>
+                        {% else %}
+                            <p class="text-center text-muted py-4">Aucune alerte critique pour le moment.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Room Occupancy -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Occupation des Locaux (Aperçu)</h6>
+                </div>
+                <div class="card-body">
+                    {% for room in stats.room_occupancy[:5] %}
+                    {% set percent = (room.occupied / room.capacity * 100) if room.capacity > 0 else 0 %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small font-weight-bold">{{ room.name }}</span>
+                            <span class="small text-muted">{{ room.occupied }} / {{ room.capacity }} places</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {% if percent > 90 %}bg-danger{% elif percent > 70 %}bg-warning{% else %}bg-primary{% endif %}" 
+                                 role="progressbar" style="width: {{ percent }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('rooms') }}" class="btn btn-sm btn-outline-primary">Gérer les locaux</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Logs -->
+    <div class="row g-4 mt-2">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h6 class="m-0 font-weight-bold text-secondary">Traçabilité & Audits (Derniers Logs)</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4">Utilisateur</th>
+                                    <th>Action</th>
+                                    <th>Détails</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in stats.recent_logs %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm me-3 bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background-color: #eef2ff;">
+                                                {{ log.username[0]|upper if log.username else '?' }}
+                                            </div>
+                                            <span>{{ log.username }}</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-soft-info text-info" style="background-color: #e0f2fe;">{{ log.action }}</span></td>
+                                    <td><small class="text-muted">{{ log.details[:50] }}{% if log.details|length > 50 %}...{% endif %}</small></td>
+                                    <td><small>{{ log.created_at }}</small></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Finance Bar Chart
+        const financeCtx = document.getElementById('financeChart').getContext('2d');
+        const categories = {{ stats.finances_by_category|map(attribute='category')|list|tojson }};
+        const amounts = {{ stats.finances_by_category|map(attribute='amount')|list|tojson }};
+        
+        new Chart(financeCtx, {
+            type: 'bar',
+            data: {
+                labels: categories,
+                datasets: [{
+                    label: 'Montant Collecté (CDF)',
+                    data: amounts,
+                    backgroundColor: '#4e73df',
+                    hoverBackgroundColor: '#2e59d9',
+                    borderColor: '#4e73df',
+                    borderWidth: 1,
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            display: true,
+                            drawBorder: false,
+                            color: '#f8f9fc'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Eligibility Pie Chart
+        const eligCtx = document.getElementById('eligibilityPieChart').getContext('2d');
+        new Chart(eligCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Éligibles', 'Non éligibles'],
+                datasets: [{
+                    data: [{{ stats.eligible_count }}, {{ stats.total_students - stats.eligible_count }}],
+                    backgroundColor: ['#1cc88a', '#e74a3b'],
+                    hoverBackgroundColor: ['#17a673', '#be2617'],
+                    hoverBorderColor: "rgba(234, 236, 244, 1)",
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    });
+</script>
+
+<style>
+    .bg-gradient-primary { background: linear-gradient(135deg, #4e73df 0%, #224abe 100%); }
+    .bg-gradient-success { background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%); }
+    .bg-gradient-info { background: linear-gradient(135deg, #36b9cc 0%, #258391 100%); }
+    .bg-gradient-warning { background: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%); }
+    
+    .card {
+        border-radius: 12px;
+        transition: transform 0.2s ease-in-out;
+    }
+    .card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .font-weight-bold { font-weight: 700; }
+    .text-xs { font-size: .7rem; }
+</style>
+{% endblock %}

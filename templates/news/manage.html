@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row align-items-center mb-4 g-3">
+    <div class="col-md-6">
+        <h3 class="fw-bold mb-1">⚙️ Gestion des Nouvelles</h3>
+        <p class="text-muted small mb-0">Publiez des communiqués, des publications et des sujets d'actualité</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('create_news') }}" class="btn btn-primary px-4 py-2 fw-bold shadow-sm">
+            <i class="bi bi-plus-lg me-2"></i> Nouvelle Publication
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="px-4 py-3">Titre</th>
+                    <th class="py-3">Type</th>
+                    <th class="py-3">Date</th>
+                    <th class="py-3">Auteur</th>
+                    <th class="text-end px-4 py-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in news_items %}
+                <tr>
+                    <td class="px-4">
+                        <div class="fw-bold text-dark">{{ item.title }}</div>
+                        <div class="x-small text-muted">{{ item.content[:60] }}...</div>
+                    </td>
+                    <td>
+                        {% if item.type == 'communique' %}
+                        <span class="badge bg-danger-subtle text-danger rounded-pill px-3">Communiqué</span>
+                        {% elif item.type == 'publication' %}
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3">Publication</span>
+                        {% else %}
+                        <span class="badge bg-success-subtle text-success rounded-pill px-3">Sujet</span>
+                        {% endif %}
+                    </td>
+                    <td><small class="text-muted">{{ item.created_at[:10] }}</small></td>
+                    <td><small class="fw-bold">{{ item.author_name or 'Admin' }}</small></td>
+                    <td class="text-end px-4">
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('view_news_detail', news_id=item.id) }}" class="btn btn-sm btn-outline-primary" title="Voir">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{{ url_for('delete_news', news_id=item.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Supprimer cette nouvelle ?');" title="Supprimer">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted italic">Aucune nouvelle publiée pour le moment.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.1); }
+    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.1); }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
+    .x-small { font-size: 0.75rem; }
+</style>
+{% endblock %}

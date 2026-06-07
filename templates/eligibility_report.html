@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .eligibility-card { border-radius: 15px; border: none; box-shadow: var(--shadow-sm); }
+    .status-badge { border-radius: 50px; padding: 5px 15px; font-weight: 600; font-size: 0.85rem; }
+    .badge-eligible { background-color: #dcfce7; color: #15803d; }
+    .badge-non-eligible { background-color: #fee2e2; color: #b91c1c; }
+    .badge-validated { background-color: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+    .stat-card { border-radius: 12px; padding: 20px; transition: transform 0.2s; }
+    .stat-card:hover { transform: translateY(-5px); }
+    .filter-tab { border-radius: 50px; padding: 8px 20px; font-weight: 600; color: #64748b; text-decoration: none; transition: all 0.2s; }
+    .filter-tab.active { background-color: var(--primary); color: white; box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.2); }
+    .report-logo { height: 60px; }
+    .table td { padding: 18px 12px !important; line-height: 1.4 !important; } /* Augmentation de l'interligne */
+    .table th { line-height: 1.2 !important; padding: 12px 8px !important; }
+    .table-bordered, .table-bordered th, .table-bordered td { border: 1px solid #343a40 !important; } /* Grillage complet et foncé */
+    .x-small { font-size: 0.75rem; }
+    .italic { font-style: italic; }
+    @media print {
+        @page { margin: 15mm 10mm; size: landscape; }
+        body { padding: 0; margin: 0; }
+        .no-print { display: none !important; }
+        .card { border: none !important; box-shadow: none !important; }
+        .badge { border: 1px solid #ddd !important; background: transparent !important; color: black !important; }
+        .table-responsive { overflow: visible !important; }
+        .table { width: 100% !important; border-collapse: collapse !important; table-layout: auto !important; word-wrap: break-word !important; }
+        thead { display: table-header-group; } /* Répéter l'en-tête sur chaque page */
+        tr { page-break-inside: avoid; page-break-after: auto; } /* Éviter de couper une ligne en deux */
+        .table-bordered, .table-bordered td, .table-bordered th { border: 1px solid #000 !important; }
+        .table td, .table th { padding: 8px !important; font-size: 10px !important; white-space: normal !important; line-height: 1.3 !important; }
+        .small { font-size: 9px !important; }
+        .x-small { font-size: 8px !important; }
+    }
+</style>
+
+<div class="row g-4 mb-4 no-print">
+    <div class="col-12">
+        <div class="card eligibility-card">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h5 class="fw-bold mb-1">📋 Situation Financière Globale</h5>
+                        <p class="text-muted small mb-0">Inclut : Frais d'Études, Enrôlement, Carte d'étudiant et Frais connexes</p>
+                    </div>
+                    <button class="btn btn-primary fw-bold px-4" onclick="window.print()">
+                        <i class="bi bi-printer me-2"></i> Imprimer la liste
+                    </button>
+                </div>
+                
+                <form method="get" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold text-muted uppercase">Sélectionner une Promotion</label>
+                        <select class="form-select border-2" name="promotion_id" onchange="this.form.submit()">
+                            <option value="">-- Choisir une promotion --</option>
+                            {% for p in promotions %}
+                            <option value="{{ p.id }}" {% if p.id == selected_promotion_id %}selected{% endif %}>{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold text-muted uppercase">Tranche Exigée</label>
+                        <select class="form-select border-2" name="tranche" onchange="this.form.submit()">
+                            <option value="0" {% if selected_tranche == 0 %}selected{% endif %}>Totalité (100%)</option>
+                            <option value="1" {% if selected_tranche == 1 %}selected{% endif %}>1ère Tranche</option>
+                            <option value="2" {% if selected_tranche == 2 %}selected{% endif %}>2ème Tranche</option>
+                            <option value="3" {% if selected_tranche == 3 %}selected{% endif %}>3ème Tranche</option>
+                            <option value="4" {% if selected_tranche == 4 %}selected{% endif %}>4ème Tranche</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold text-muted uppercase">Filtrer par Statut</label>
+                        <div class="d-flex gap-2 mt-1">
+                            <a href="{{ url_for('eligibility_report', promotion_id=selected_promotion_id, tranche=selected_tranche, status='all') }}" class="filter-tab {% if filter_status == 'all' %}active{% endif %}">Tous</a>
+                            <a href="{{ url_for('eligibility_report', promotion_id=selected_promotion_id, tranche=selected_tranche, status='eligible') }}" class="filter-tab {% if filter_status == 'eligible' %}active{% endif %}">Éligibles</a>
+                            <a href="{{ url_for('eligibility_report', promotion_id=selected_promotion_id, tranche=selected_tranche, status='non_eligible') }}" class="filter-tab {% if filter_status == 'non_eligible' %}active{% endif %}">Non-éligibles</a>
+                            <a href="{{ url_for('eligibility_report', promotion_id=selected_promotion_id, tranche=selected_tranche, status='validated') }}" class="filter-tab {% if filter_status == 'validated' %}active{% endif %}">Validés</a>
+                        </div>
+                    </div>
+                    <input type="hidden" name="status" value="{{ filter_status }}">
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if selected_promotion_id %}
+<!-- Statistiques -->
+<div class="row g-4 mb-4 no-print">
+    <div class="col-md-3">
+        <div class="stat-card bg-white border h-100">
+            <h6 class="text-muted small fw-bold uppercase mb-1">Total Étudiants</h6>
+            <h3 class="fw-bold mb-0">{{ stats.total }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card bg-success bg-opacity-10 border-success border-opacity-25 h-100">
+            <h6 class="text-success small fw-bold uppercase mb-1">Éligibles</h6>
+            <h3 class="fw-bold text-success mb-0">{{ stats.eligible }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card bg-danger bg-opacity-10 border-danger border-opacity-25 h-100">
+            <h6 class="text-danger small fw-bold uppercase mb-1">Non-Éligibles</h6>
+            <h3 class="fw-bold text-danger mb-0">{{ stats.non_eligible }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card bg-warning bg-opacity-10 border-warning border-opacity-25 h-100">
+            <h6 class="text-warning small fw-bold uppercase mb-1">Validés (En salle)</h6>
+            <h3 class="fw-bold text-warning mb-0">{{ stats.validated }}</h3>
+        </div>
+    </div>
+</div>
+
+<!-- Liste -->
+<div class="card eligibility-card">
+    <div class="card-body p-4">
+        <!-- En-tête Impression -->
+        <div class="d-none d-print-block text-center mb-4">
+            <div class="d-flex align-items-center justify-content-center mb-3">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" class="report-logo me-3">
+                <div class="text-start">
+                    <h4 class="fw-bold mb-0">INSTITUT SUPERIEUR TECHNIQUE</h4>
+                    <p class="mb-0 fw-bold fs-6">IST Mbanza ngungu ; RDC - KONGO CENTRAL</p>
+                </div>
+            </div>
+            <h5 class="fw-bold text-uppercase border-top border-bottom py-2">
+                LISTE DES ÉTUDIANTS : 
+                {% if filter_status == 'eligible' %}ÉLIGIBLES
+                {% elif filter_status == 'non_eligible' %}NON-ÉLIGIBLES
+                {% elif filter_status == 'validated' %}VALIDÉS DÉFINITIVEMENT
+                {% else %}SITUATION FINANCIÈRE GLOBALE (Études, Enrôlement, Carte, Connexes){% endif %}
+            </h5>
+            <p class="mt-2"><strong>Promotion :</strong> {{ promotion_name }} | <strong>Date :</strong> {{ now.strftime('%d - %m - %Y') if now else '' }}</p>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered align-middle border-dark">
+                <thead class="table-light">
+                    <tr>
+                        <th class="fw-bold align-middle" style="width: 20%;">NOM & POSTNOM</th>
+                        {% for col in fee_columns %}
+                        <th class="text-center bg-light align-middle">
+                            <div class="small fw-bold mb-1 text-uppercase">{{ col.name }}</div>
+                            <div class="x-small text-muted border-top border-dark pt-1">Dû: {{ "{:,.0f}".format(col.amount) }} {{ col.currency }}</div>
+                        </th>
+                        {% endfor %}
+                        <th class="text-center fw-bold align-middle" style="width: 10%;">STATUT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students_data %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ s.full_name }}</div>
+                        </td>
+                        
+                        {% for col in fee_columns %}
+                        <td class="text-center align-middle">
+                            {% set paid = s.payments.get(col.key, 0) %}
+                            {% set due = col.amount %}
+                            {% set bal = due - paid %}
+                            
+                            {% if paid >= due %}
+                                <div class="text-success fw-bold mb-1">{{ "{:,.0f}".format(paid) }}</div>
+                                <div class="text-success x-small border-top pt-1"><i class="bi bi-check-circle-fill"></i> Soldé</div>
+                            {% elif paid > 0 %}
+                                <div class="text-primary fw-bold mb-1">{{ "{:,.0f}".format(paid) }}</div>
+                                <div class="text-danger x-small fw-bold border-top pt-1">Reste: {{ "{:,.0f}".format(bal) }} {{ col.currency }}</div>
+                            {% else %}
+                                <div class="text-muted fw-bold mb-1">0</div>
+                                <div class="text-danger x-small fw-bold border-top pt-1">Dû: {{ "{:,.0f}".format(due) }} {{ col.currency }}</div>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+
+                        <td class="text-center align-middle">
+                            {% if s.is_validated %}
+                            <span class="status-badge badge-validated">⭐ Validé</span>
+                            {% elif s.is_eligible %}
+                            <span class="status-badge badge-eligible">✅ Éligible</span>
+                            {% else %}
+                            <span class="status-badge badge-non-eligible">❌ Non-éligible</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Zone Signature Impression -->
+        <div class="d-none d-print-block mt-5">
+            <div class="row text-center">
+                <div class="col-6">
+                    <p class="mb-5"><strong>Le Jury</strong></p>
+                    <p>.........................................</p>
+                </div>
+                <div class="col-6">
+                    <p class="mb-5"><strong>La Direction</strong></p>
+                    <p>.........................................</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card eligibility-card bg-light border-0">
+    <div class="card-body p-5 text-center">
+        <i class="bi bi-person-check display-1 text-muted opacity-25"></i>
+        <h4 class="fw-bold mt-3">Prêt pour le rapport</h4>
+        <p class="text-muted">Sélectionnez une promotion ci-dessus pour afficher la situation de l'éligibilité.</p>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

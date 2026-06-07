@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .admin-header {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a5bc4 100%);
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.15);
+  }
+
+  .admin-header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0;
+    margin-bottom: 0.2rem;
+  }
+
+  .admin-header p {
+    font-size: 0.85rem;
+    opacity: 0.95;
+    margin: 0;
+  }
+
+  .admin-nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .admin-nav-card {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-nav-card:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+  }
+
+  .admin-nav-card-header {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a5bc4 100%);
+    color: white;
+    padding: 0.8rem;
+    text-align: center;
+    font-size: 2rem;
+  }
+
+  .admin-nav-card-body {
+    padding: 0.7rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-nav-card-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 0.25rem;
+  }
+
+  .admin-nav-card-description {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-bottom: 0.5rem;
+    flex-grow: 1;
+  }
+
+  .admin-nav-card-link {
+    display: inline-flex;
+    align-items: center;
+    color: #0d6efd;
+    font-weight: 600;
+    text-decoration: none;
+    gap: 0.3rem;
+    margin-top: auto;
+    font-size: 0.8rem;
+  }
+
+  .admin-nav-card-link:hover {
+    color: #0a5bc4;
+  }
+
+  .admin-nav-card-link::after {
+    content: '→';
+    transition: transform 0.2s ease;
+  }
+
+  .admin-nav-card:hover .admin-nav-card-link::after {
+    transform: translateX(4px);
+  }
+
+  .admin-nav-card.card-users .admin-nav-card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+
+  .admin-nav-card.card-sections .admin-nav-card-header {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  }
+
+  .admin-nav-card.card-promotions .admin-nav-card-header {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  }
+
+  .admin-nav-card.card-exams .admin-nav-card-header {
+    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  }
+
+  .admin-nav-card.card-rooms .admin-nav-card-header {
+    background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+  }
+
+  .admin-nav-card.card-dispatch .admin-nav-card-header {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+  }
+
+  .admin-nav-card.card-schedules .admin-nav-card-header {
+    background: linear-gradient(135deg, #ff9a56 0%, #ff6a88 100%);
+  }
+
+  .admin-nav-card.card-messages .admin-nav-card-header {
+    background: linear-gradient(135deg, #2e2e78 0%, #662d8c 100%);
+  }
+
+  .admin-nav-card.card-presence .admin-nav-card-header {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  }
+
+  .admin-nav-card.card-config .admin-nav-card-header {
+    background: linear-gradient(135deg, #3a3a3a 0%, #212529 100%);
+  }
+
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-top: 0.8rem;
+    margin-bottom: 0.6rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid #0d6efd;
+    display: inline-block;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .stat-card {
+    background: white;
+    border-radius: 8px;
+    padding: 0.65rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    border-left: 3px solid #0d6efd;
+    transition: all 0.3s ease;
+  }
+
+  .stat-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+  }
+
+  .stat-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #2c3e50;
+    line-height: 1;
+    margin-bottom: 0.15rem;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    color: #6c757d;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .info-box {
+    background: linear-gradient(135deg, rgba(13, 110, 253, 0.05) 0%, rgba(13, 110, 253, 0.02) 100%);
+    border-left: 3px solid #0d6efd;
+    border-radius: 8px;
+    padding: 0.65rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .info-box h6 {
+    color: #0d6efd;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    margin-top: 0;
+    font-size: 0.8rem;
+  }
+
+  .info-box p {
+    color: #6c757d;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+
+  .quick-actions {
+    background: white;
+    border-radius: 8px;
+    padding: 0.65rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .quick-actions h5 {
+    color: #2c3e50;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .action-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.5rem;
+  }
+
+  .accordion-button {
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .accordion-button:not(.collapsed) {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: none;
+  }
+
+  .accordion-button:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.15rem rgba(102, 126, 234, 0.25);
+  }
+
+  .accordion-body {
+    padding: 0.75rem;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #2c3e50;
+    transition: all 0.2s ease;
+    margin-bottom: 0.3rem;
+  }
+
+  .menu-item:hover {
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+  }
+
+  .menu-item-icon {
+    font-size: 1.2rem;
+    margin-right: 0.5rem;
+    min-width: 1.5rem;
+    text-align: center;
+  }
+
+  .menu-item-content {
+    flex: 1;
+  }
+
+  .menu-item-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+    display: block;
+  }
+
+  .menu-item-desc {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 0.1rem;
+  }
+</style>
+
+<div class="admin-header">
+  <h1>🎛️ Tableau de Bord Administration</h1>
+  <p>Gérez toutes les fonctions de votre établissement de manière professionnelle</p>
+</div>
+
+<!-- Stats Overview -->
+{% if stats %}
+<div class="section-title">📊 Aperçu Général</div>
+<div class="stats-grid">
+  <div class="stat-card" style="border-left-color: #0d6efd;">
+    <div class="stat-value">{{ stats.get('total_users', 0) }}</div>
+    <div class="stat-label">👥 Utilisateurs</div>
+  </div>
+  <div class="stat-card" style="border-left-color: #198754;">
+    <div class="stat-value">{{ stats.get('total_promotions', 0) }}</div>
+    <div class="stat-label">📚 Promotions</div>
+  </div>
+  <div class="stat-card" style="border-left-color: #ffc107;">
+    <div class="stat-value">{{ stats.get('total_students', 0) }}</div>
+    <div class="stat-label">🎓 Étudiants</div>
+  </div>
+  <div class="stat-card" style="border-left-color: #dc3545;">
+    <div class="stat-value">{{ stats.get('total_exams', 0) }}</div>
+    <div class="stat-label">📝 Examens</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Info Box -->
+<div class="info-box">
+  <h6>💡 Bienvenue sur le Tableau de Bord Administrateur</h6>
+  <p>Utilisez la barre de navigation pour accéder aux fonctions d'administration. Actions rapides ci-dessous.</p>
+</div>
+
+<!-- Outils d'Administration -->
+<div class="section-title">🔧 Outils d'Administration</div>
+<div class="admin-nav-grid">
+  <!-- Gestion des Utilisateurs -->
+  <a href="{{ url_for('manage_users') }}" class="admin-nav-card card-users">
+    <div class="admin-nav-card-header">👥</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gestion des Utilisateurs</div>
+      <div class="admin-nav-card-description">Créer, modifier et gérer les comptes utilisateurs</div>
+      <a href="{{ url_for('manage_users') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Gestion des Sections -->
+  <a href="{{ url_for('sections') }}" class="admin-nav-card card-sections">
+    <div class="admin-nav-card-header">🏢</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gestion des Sections</div>
+      <div class="admin-nav-card-description">Créer et gérer les sections académiques</div>
+      <a href="{{ url_for('sections') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Gestion des Promotions -->
+  <a href="{{ url_for('promotions') }}" class="admin-nav-card card-promotions">
+    <div class="admin-nav-card-header">📚</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gestion des Promotions</div>
+      <div class="admin-nav-card-description">Créer et gérer les promotions d'étudiants</div>
+      <a href="{{ url_for('promotions') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Gestion des Examens -->
+  <a href="{{ url_for('exams') }}" class="admin-nav-card card-exams">
+    <div class="admin-nav-card-header">📝</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gestion des Examens</div>
+      <div class="admin-nav-card-description">Créer et planifier les périodes d'examens</div>
+      <a href="{{ url_for('exams') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Gestion des Locaux -->
+  <a href="{{ url_for('rooms') }}" class="admin-nav-card card-rooms">
+    <div class="admin-nav-card-header">🏛️</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gestion des Locaux</div>
+      <div class="admin-nav-card-description">Configurer les salles d'examen et locaux</div>
+      <a href="{{ url_for('rooms') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Affectation des Percepteurs -->
+  <a href="{{ url_for('dispatch') }}" class="admin-nav-card card-dispatch">
+    <div class="admin-nav-card-header">🎯</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Affectation Percepteurs</div>
+      <div class="admin-nav-card-description">Affecter les percepteurs et superviseurs</div>
+      <a href="{{ url_for('dispatch') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Gestion des Horaires -->
+  <a href="{{ url_for('schedules') }}" class="admin-nav-card card-schedules">
+    <div class="admin-nav-card-header">⏰</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gestion des Horaires</div>
+      <div class="admin-nav-card-description">Définir les horaires d'examen et périodes</div>
+      <a href="{{ url_for('schedules') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Messagerie -->
+  <a href="{{ url_for('messages') }}" class="admin-nav-card card-messages">
+    <div class="admin-nav-card-header">💬</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Messagerie</div>
+      <div class="admin-nav-card-description">Envoyer des messages aux utilisateurs</div>
+      <a href="{{ url_for('messages') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Gestion de la Présence au Cours -->
+  <a href="{{ url_for('presence.dashboard') }}" class="admin-nav-card card-presence">
+    <div class="admin-nav-card-header">📋</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gestion de Présence</div>
+      <div class="admin-nav-card-description">Gérer les présences et assistances aux cours</div>
+      <a href="{{ url_for('presence.dashboard') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Présence Cours - Horaires et Gestion -->
+  <a href="{{ url_for('presence.list_schedules') }}" class="admin-nav-card card-schedules">
+    <div class="admin-nav-card-header">📅</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Présence Cours</div>
+      <div class="admin-nav-card-description">Gérer les horaires de cours et matières</div>
+      <a href="{{ url_for('presence.list_schedules') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Configuration & Système -->
+  <a href="{{ url_for('system_info') }}" class="admin-nav-card card-config">
+    <div class="admin-nav-card-header">⚙️</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Configuration & Système</div>
+      <div class="admin-nav-card-description">Mises à jour, informations système et paramètres globaux</div>
+      <a href="{{ url_for('system_info') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Sauvegarde de la Base de Données -->
+  <a href="{{ url_for('backup_database') }}" class="admin-nav-card card-messages">
+    <div class="admin-nav-card-header">💾</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Sauvegarder Base de Données</div>
+      <div class="admin-nav-card-description">Créer une sauvegarde complète de la BD</div>
+      <a href="{{ url_for('backup_database') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+
+  <!-- Gestion des Sauvegardes -->
+  <a href="{{ url_for('manage_backups') }}" class="admin-nav-card card-schedules">
+    <div class="admin-nav-card-header">📁</div>
+    <div class="admin-nav-card-body">
+      <div class="admin-nav-card-title">Gérer Sauvegardes</div>
+      <div class="admin-nav-card-description">Consulter et restaurer les sauvegardes</div>
+      <a href="{{ url_for('manage_backups') }}" class="admin-nav-card-link">Accéder</a>
+    </div>
+  </a>
+</div>
+
+<!-- Quick Actions -->
+<div class="section-title">⚡ Actions Rapides</div>
+<div class="quick-actions">
+  <h5>Effectuez des actions courantes en un clic</h5>
+  <div class="action-buttons">
+    <a href="{{ url_for('manage_users') }}" class="btn btn-primary">
+      <span>➕</span> Ajouter Utilisateur
+    </a>
+    <a href="{{ url_for('promotions') }}" class="btn btn-primary">
+      <span>➕</span> Ajouter Promotion
+    </a>
+    <a href="{{ url_for('exams') }}" class="btn btn-primary">
+      <span>➕</span> Ajouter Examen
+    </a>
+    <a href="{{ url_for('dispatch') }}" class="btn btn-success">
+      <span>🎯</span> Affectation
+    </a>
+    <a href="{{ url_for('presence.dashboard') }}" class="btn btn-info">
+      <span>📋</span> Présences
+    </a>
+    <a href="{{ url_for('presence.list_schedules') }}" class="btn btn-info">
+      <span>📅</span> Horaires Cours
+    </a>
+    <a href="{{ url_for('presence.add_schedule') }}" class="btn btn-success">
+      <span>➕</span> Ajouter Horaire
+    </a>
+    <a href="{{ url_for('messages') }}" class="btn btn-info">
+      <span>💬</span> Envoyer Message
+    </a>
+    <div class="col-12 mt-3 mb-2 border-top pt-3">
+      <h6 class="fw-bold text-muted small text-uppercase">⚙️ Configuration & Système</h6>
+    </div>
+    <a href="{{ url_for('system_info') }}" class="btn btn-dark">
+      <span>🖥️</span> Paramètres & Mise à jour
+    </a>
+    <a href="{{ url_for('backup_database') }}" class="btn btn-outline-dark">
+      <span>💾</span> Sauvegarder BD
+    </a>
+    <div class="col-12 mt-3 mb-2 border-top pt-3">
+      <h6 class="fw-bold text-muted small text-uppercase">🚪 Sortie</h6>
+    </div>
+    <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">
+      <span>🚪</span> Déconnexion
+    </a>
+  </div>
+</div>
+
+<div style="height: 2rem;"></div>
+
+{% endblock %}

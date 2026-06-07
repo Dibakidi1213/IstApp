@@ -1,0 +1,928 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="chef-section-container">
+    <!-- Header Premium -->
+    <div class="dashboard-header mb-4">
+        <div class="header-main">
+            <div class="title-group">
+                <span class="badge bg-primary-soft text-primary mb-2">Expert Académique</span>
+                <h1 class="fw-black">Chef de Section</h1>
+                <p class="text-muted">Gestion académique, éligibilité et planification des examens.</p>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary ms-3" id="themeToggle" onclick="toggleTheme()">🌙 Mode sombre</button>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Étudiants</span>
+                    <span class="stat-value">{{ stats.total_students }}</span>
+                    <div class="stat-progress bg-primary"></div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Éligibles</span>
+                    <span class="stat-value text-success">{{ stats.eligible_count }}</span>
+                    <div class="stat-progress bg-success"></div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Validés</span>
+                    <span class="stat-value text-info">{{ stats.validated_count }}</span>
+                    <div class="stat-progress bg-info"></div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Bloqués</span>
+                    <span class="stat-value text-danger">{{ stats.blocked_count }}</span>
+                    <div class="stat-progress bg-danger"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation par Onglets -->
+    <div class="nav-wrapper mb-4">
+        <ul class="nav nav-pills custom-pills" id="chefTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#students">👥 Étudiants</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#validation">⚖️ Validation</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#eligibility">🎯 Éligibilité</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#stats">📊 Statistiques</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#special">⚠️ Cas Particuliers</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#schedules">📅 Horaires</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tracking">🏫 Suivi Examens</button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Contenu des Onglets -->
+    <div class="tab-content pt-2">
+        
+        <!-- MODULE 1: GESTION DES ÉTUDIANTS -->
+        <div class="tab-pane fade show active" id="students">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold">Répertoire Étudiant</h5>
+                    <form class="d-flex gap-2" method="GET">
+                        <select name="promotion_id" class="form-select border-0 bg-light" onchange="this.form.submit()">
+                            <option value="">Toutes les promotions</option>
+                            {% for promo in promotions %}
+                            <option value="{{ promo.id }}" {% if selected_promo == promo.id %}selected{% endif %}>{{ promo.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" name="q" class="form-control border-0 bg-light" placeholder="Rechercher..." value="{{ search_query }}">
+                    </form>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Matricule</th>
+                                <th>Nom Complet</th>
+                                <th>Sexe</th>
+                                <th>Statut Acad.</th>
+                                <th>État</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td class="fw-mono">{{ student.matricule or 'N/A' }}</td>
+                                <td class="fw-bold">{{ student.full_name }}</td>
+                                <td><span class="badge bg-secondary-soft text-secondary">{{ student.sexe }}</span></td>
+                                <td>
+                                    {% if student.academic_status == 'validated' %}
+                                        <span class="badge bg-success-soft text-success">Validé</span>
+                                    {% elif student.academic_status == 'rejected' %}
+                                        <span class="badge bg-danger-soft text-danger">Rejeté</span>
+                                    {% else %}
+                                        <span class="badge bg-warning-soft text-warning">En attente</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if student.is_blocked %}
+                                        <span class="badge bg-danger">🚫 Bloqué</span>
+                                    {% else %}
+                                        <span class="badge bg-success-soft text-success">Actif</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-light border-0 btn-view-obs"
+                                                data-student-id="{{ student.id }}"
+                                                data-obs="{{ student.academic_observations|default('', true)|e }}"
+                                                data-block-reason="{{ student.block_reason|default('', true)|e }}"
+                                                title="Voir les observations">
+                                            👁️
+                                        </button>
+                                        <button type="button" class="btn btn-light border-0 text-success btn-change-status"
+                                                data-student-id="{{ student.id }}"
+                                                data-student-name="{{ student.full_name|e }}"
+                                                data-matricule="{{ (student.matricule or '')|e }}"
+                                                data-current-status="{{ student.academic_status|default('pending', true)|e }}"
+                                                data-rejection-reason="{{ (student.rejection_reason or '')|e }}"
+                                                title="Changer le statut académique">
+                                            ⚖️
+                                        </button>
+                                        <button type="button" class="btn btn-light border-0 text-danger"
+                                                onclick="blockStudent({{ student.id }}, {{ 'true' if not student.is_blocked else 'false' }})"
+                                                title="{{ 'Débloquer' if student.is_blocked else 'Bloquer' }}">
+                                            {{ '🔓' if student.is_blocked else '🚫' }}
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 2: VALIDATION ACADÉMIQUE -->
+        <div class="tab-pane fade" id="validation">
+            <div class="row g-4">
+                <div class="col-md-8">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card-header bg-white border-0 py-3">
+                            <h5 class="mb-0 fw-bold">Validation des Candidatures</h5>
+                        </div>
+                        <div class="mb-3 px-3">
+                            <button class="btn btn-sm btn-success me-2" onclick="bulkValidate('approved')">Approuver sélection</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="bulkValidate('rejected')">Rejeter sélection</button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Sélection</th>
+                                        <th>Étudiant</th>
+                                        <th>Promotion</th>
+                                        <th>Statut Actuel</th>
+                                        <th class="text-end">Validation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% set pending_found = false %}
+                                    {% for student in students %}
+                                        {% if student.academic_status == 'pending' %}
+                                            {% set pending_found = true %}
+                                            <tr>
+                                                <td><input type="checkbox" class="candidate-checkbox" value="{{ student.id }}"></td>
+                                                <td>{{ student.full_name }}</td>
+                                                <td>{{ student.promotion_name or 'N/A' }}</td>
+                                                <td><span class="badge bg-warning">En attente</span></td>
+                                                <td class="text-end">
+                                                    <button class="btn btn-sm btn-success rounded-pill px-3" onclick="updateStatus({{ student.id }}, 'validated')">Valider</button>
+                                                    <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="rejectStudent({{ student.id }})">Rejeter</button>
+                                                </td>
+                                            </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if not pending_found %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-5 text-muted">Aucune candidature en attente</td>
+                                    </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-info border-0 rounded-4 shadow-sm">
+                        <h6>💡 Aide à la décision</h6>
+                        <small>La validation académique confirme que l'étudiant remplit les conditions pédagogiques (présence aux TP, dépôt de rapports) pour passer l'examen.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 3: ÉLIGIBILITÉ -->
+        <div class="tab-pane fade" id="eligibility">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-0">
+                    <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold">Statut d'Éligibilité aux Examens</h5>
+                        <div class="text-muted small">Basé sur le seuil de paiement d'enrôlement</div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Étudiant</th>
+                                    <th>Matricule</th>
+                                    <th>Validation Académique</th>
+                                    <th>État Final</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students %}
+                                <tr>
+                                    <td>{{ student.full_name }}</td>
+                                    <td>{{ student.matricule }}</td>
+                                    <td>
+                                        {% if student.academic_status == 'validated' %}
+                                            <span class="text-success">✅ Validé</span>
+                                        {% else %}
+                                            <span class="text-muted">⏳ Non validé</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if student.academic_status == 'validated' and not student.is_blocked %}
+                                            <span class="badge bg-primary px-3 rounded-pill">Autorisé</span>
+                                        {% else %}
+                                            <span class="badge bg-light text-muted px-3 rounded-pill">Non autorisé</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 4: STATISTIQUES -->
+        <div class="tab-pane fade" id="stats">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-4">Répartition Académique</h6>
+                            <canvas id="academicChart" height="250"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-4">État des Blocages</h6>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Étudiants Actifs</span>
+                                <span class="fw-bold">{{ stats.total_students - stats.blocked_count }}</span>
+                            </div>
+                            <div class="progress mb-4" style="height: 10px;">
+                                <div class="progress-bar bg-success" style="width: {{ (stats.total_students - stats.blocked_count) / stats.total_students * 100 if stats.total_students > 0 else 0 }}%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Étudiants Bloqués</span>
+                                <span class="fw-bold text-danger">{{ stats.blocked_count }}</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-danger" style="width: {{ stats.blocked_count / stats.total_students * 100 if stats.total_students > 0 else 0 }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 5: CAS PARTICULIERS -->
+        <div class="tab-pane fade" id="special">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0 fw-bold">Gestion des Anomalies & Blocages</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Étudiant</th>
+                                    <th>Type</th>
+                                    <th>Raison / Observation</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set special_found = false %}
+                                {% for student in students %}
+                                    {% if student.is_blocked or student.academic_observations %}
+                                        {% set special_found = true %}
+                                        <tr>
+                                            <td>{{ student.full_name }}</td>
+                                            <td>
+                                                {% if student.is_blocked %}
+                                                    <span class="badge bg-danger">Bloqué</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning text-dark">Observation</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ student.block_reason or student.academic_observations }}</td>
+                                            <td class="text-end">
+                                                <button class="btn btn-sm btn-light" onclick="editSpecialCase({{ student.id }})">Modifier</button>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not special_found %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">Aucun cas particulier signalé</td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 6: HORAIRES -->
+        <div class="tab-pane fade" id="schedules">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="mb-0 fw-bold">Calendrier des Examens</h5>
+                <button class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#scheduleModal" onclick="resetScheduleForm()">
+                    ➕ Créer un Horaire
+                </button>
+            </div>
+            <div class="row g-4">
+                {% for schedule in schedules %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 schedule-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="badge bg-primary-soft text-primary">{{ schedule.exam_date }}</span>
+                                <div class="dropdown">
+                                    <button class="btn btn-link p-0" data-bs-toggle="dropdown" aria-expanded="false">⋮</button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="editSchedule({{ schedule|tojson|forceescape }})">Éditer</a></li>
+                                        <li><a class="dropdown-item text-danger" href="#" onclick="deleteSchedule({{ schedule.id }})">Supprimer</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <h6 class="fw-black mb-1">{{ schedule.exam_label }}</h6>
+                            <p class="text-primary small mb-2 fw-bold">{{ schedule.promotion_names }}</p>
+                            <p class="text-muted small mb-3">👨‍🏫 {{ schedule.teacher }}</p>
+                            
+                            <div class="presence-mini-stats mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span>Présence globale</span>
+                                    <span class="fw-bold">{{ schedule.present_count }}/{{ schedule.student_count }}</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-success" style="width: {{ (schedule.present_count / schedule.student_count * 100) if schedule.student_count > 0 else 0 }}%"></div>
+                                </div>
+                            </div>
+
+                            {% if schedule.promo_stats %}
+                            <div class="promo-breakdown pt-2 border-top">
+                                {% for pstat in schedule.promo_stats %}
+                                <div class="d-flex justify-content-between x-small mb-1">
+                                    <span class="text-muted">{{ pstat.name }}</span>
+                                    <span class="fw-bold {% if pstat.present == pstat.enrolled and pstat.enrolled > 0 %}text-success{% endif %}">
+                                        {{ pstat.present }}/{{ pstat.enrolled }}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
+                            <div class="d-flex justify-content-between align-items-center text-secondary small mt-3">
+                                <span>🕒 {{ schedule.start_time }} - {{ schedule.end_time }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- MODULE 7: SUIVI EXAMENS -->
+        <div class="tab-pane fade" id="tracking">
+            <div class="row g-4">
+                <div class="col-md-12">
+                    <div class="card border-0 shadow-sm rounded-4">
+                        <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0 fw-bold">Détails des Présences par Examen</h5>
+                            <div class="search-box">
+                                <input type="text" id="trackingSearch" class="form-control form-control-sm border-0 bg-light rounded-pill px-3" 
+                                       placeholder="Rechercher un examen ou promotion..." onkeyup="filterTrackingTable()">
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle" id="trackingTable">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Examen</th>
+                                        <th>Date</th>
+                                        <th>Promotions</th>
+                                        <th>Participation</th>
+                                        <th>Taux</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for schedule in schedules %}
+                                    <tr>
+                                        <td class="fw-bold">{{ schedule.exam_label }}</td>
+                                        <td>{{ schedule.exam_date }}</td>
+                                        <td>
+                                            {% for pstat in schedule.promo_stats %}
+                                                <span class="badge bg-light text-dark mb-1">{{ pstat.name }}: {{ pstat.present }}/{{ pstat.enrolled }}</span>
+                                            {% endfor %}
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold text-primary">{{ schedule.present_count }}</span> / {{ schedule.student_count }}
+                                        </td>
+                                        <td style="width: 150px;">
+                                            {% set rate = (schedule.present_count / schedule.student_count * 100) if schedule.student_count > 0 else 0 %}
+                                            <div class="progress" style="height: 6px;">
+                                                <div class="progress-bar {% if rate > 80 %}bg-success{% elif rate > 50 %}bg-info{% else %}bg-warning{% endif %}" 
+                                                     style="width: {{ rate }}%"></div>
+                                            </div>
+                                            <small class="text-muted">{{ rate|round(1) }}%</small>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODALE CHANGEMENT DE STATUT ACADÉMIQUE -->
+<div class="modal fade" id="statusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title fw-bold">
+                    <span aria-hidden="true">⚖️</span> Changer le statut académique
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="text-center mb-4">
+                    <div class="avatar-circle bg-primary-soft text-primary mx-auto mb-2" style="width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">👤</div>
+                    <h6 class="fw-bold mb-0" id="statusStudentName">—</h6>
+                    <small class="text-muted" id="statusStudentMatricule">—</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Nouveau statut</label>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="newStatus" id="statusValidated" value="validated" autocomplete="off">
+                            <label class="btn btn-outline-success w-100 rounded-3" for="statusValidated">✅ Validé</label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="newStatus" id="statusPending" value="pending" autocomplete="off">
+                            <label class="btn btn-outline-warning w-100 rounded-3" for="statusPending">⏳ En attente</label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="newStatus" id="statusRejected" value="rejected" autocomplete="off">
+                            <label class="btn btn-outline-danger w-100 rounded-3" for="statusRejected">❌ Rejeté</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3" id="rejectionReasonField" style="display:none;">
+                    <label for="rejectionReason" class="form-label small fw-bold text-danger">
+                        Motif du rejet <span class="text-danger">*</span>
+                    </label>
+                    <textarea id="rejectionReason" class="form-control bg-light border-0" rows="2"
+                              placeholder="Indiquez la raison du rejet (obligatoire)..."></textarea>
+                </div>
+
+                <div class="mb-2">
+                    <label for="statusComment" class="form-label small fw-bold">Observation (optionnel)</label>
+                    <textarea id="statusComment" class="form-control bg-light border-0" rows="2"
+                              placeholder="Commentaire complémentaire..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4" onclick="submitStatusChange()">
+                    <span aria-hidden="true">💾</span> Enregistrer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODALE OBSERVATIONS -->
+<div class="modal fade" id="observationsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+            <div class="modal-header bg-info text-white border-0">
+                <h5 class="modal-title fw-bold">
+                    <span aria-hidden="true">👁️</span> Observations & Raisons
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body p-4">
+                <h6 class="fw-bold small text-muted">OBSERVATIONS ACADÉMIQUES</h6>
+                <p id="obsAcademic" class="border rounded-3 p-3 bg-light">—</p>
+                <h6 class="fw-bold small text-muted mt-3">RAISON DE BLOCAGE</h6>
+                <p id="obsBlock" class="border rounded-3 p-3 bg-light">—</p>
+            </div>
+            <div class="modal-footer border-0 bg-light">
+                <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST NOTIFICATIONS -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index:9999;"></div>
+
+<!-- MODAL HORAIRE -->
+<div class="modal fade" id="scheduleModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold" id="modalTitle">Nouvel Horaire</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="scheduleForm">
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="schedule_id">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Examen / Matière</label>
+                        <input type="text" name="exam_label" class="form-control bg-light border-0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Date</label>
+                        <input type="date" name="exam_date" class="form-control bg-light border-0" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label small fw-bold">Heure Début</label>
+                            <input type="time" name="start_time" class="form-control bg-light border-0" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label small fw-bold">Heure Fin</label>
+                            <input type="time" name="end_time" class="form-control bg-light border-0" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Enseignant (Titulaire)</label>
+                        <input type="text" name="teacher" class="form-control bg-light border-0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Promotions concernées</label>
+                        <div class="d-flex flex-wrap gap-2 py-2">
+                            {% for promo in promotions %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="promotion_ids" value="{{ promo.id }}" id="chkPromo{{ promo.id }}">
+                                <label class="form-check-label small" for="chkPromo{{ promo.id }}">{{ promo.name }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill py-2">Enregistrer l'Horaire</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .fw-black { font-weight: 900; }
+    .chef-section-container {
+        padding: 2rem;
+        background: #f8fafc;
+        min-height: 100vh;
+    }
+    .card { transition: transform 0.2s; }
+    .schedule-card:hover { transform: translateY(-5px); }
+    .bg-primary-soft { background: rgba(13, 110, 253, 0.1); }
+    .bg-success-soft { background: rgba(25, 135, 84, 0.1); }
+    .bg-info-soft { background: rgba(13, 202, 240, 0.1); }
+    .bg-warning-soft { background: rgba(255, 193, 7, 0.1); }
+    .bg-danger-soft { background: rgba(220, 53, 69, 0.1); }
+    .custom-pills .nav-link {
+        color: #64748b;
+        font-weight: 600;
+        border-radius: 50px;
+        padding: 0.6rem 1.5rem;
+        margin-right: 0.5rem;
+    }
+    .custom-pills .nav-link.active {
+        background: #0d6efd;
+        color: white;
+        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.2);
+    }
+    .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        min-width: 160px;
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-label { color: #64748b; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    .stat-value { display: block; font-size: 1.5rem; font-weight: 900; margin-top: 0.25rem; }
+    .stat-progress { position: absolute; bottom: 0; left: 0; height: 4px; width: 40%; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    
+    .presence-mini-stats { background: rgba(0,0,0,0.02); padding: 8px; border-radius: 12px; }
+    .x-small { font-size: 0.7rem; }
+    .promo-breakdown { max-height: 100px; overflow-y: auto; }
+
+    [data-theme="dark"] .presence-mini-stats { background: rgba(255,255,255,0.05); }
+    [data-theme="dark"] .chef-section-container { background: #0f172a; }
+    [data-theme="dark"] .stat-card, [data-theme="dark"] .card { background: #1e293b; border: 1px solid rgba(255,255,255,0.05); }
+    [data-theme="dark"] .text-muted { color: #94a3b8 !important; }
+    [data-theme="dark"] h1, [data-theme="dark"] h5, [data-theme="dark"] h6, [data-theme="dark"] td { color: #f1f5f9; }
+    [data-theme="dark"] .bg-light { background: #334155 !important; }
+    [data-theme="dark"] .table thead th { background: #1e293b; color: #94a3b8; }
+</style>
+
+
+
+<!-- Bulk validation script -->
+<script>
+function bulkValidate(status) {
+  const checkboxes = document.querySelectorAll('.candidate-checkbox:checked');
+  if (checkboxes.length === 0) {
+    alert('Veuillez sélectionner au moins une candidature.');
+    return;
+  }
+  let reason = '';
+  if (status === 'rejected') {
+    reason = prompt('Raison du rejet pour les candidatures sélectionnées :');
+    if (reason === null) return;
+  }
+  const ids = Array.from(checkboxes).map(cb => cb.value);
+  const params = new URLSearchParams();
+  params.append('candidate_ids', ids.join(','));
+  params.append('status', status);
+  if (reason) params.append('reason', reason);
+
+  fetch('/api/chef-section/bulk-validate-applications', {
+    method: 'POST',
+    body: params
+  })
+  .then(res => {
+    // Try to parse JSON; if the response is HTML (e.g., login page) show it for debugging
+    return res.text().then(txt => {
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        alert('Erreur serveur (non‑JSON) :\n' + txt);
+        throw e;
+      }
+    });
+  })
+  .then(data => {
+    if (data.success) {
+      location.reload();
+    } else {
+      alert('Erreur: ' + (data.error || 'Réponse inattendue'));
+    }
+  })
+  .catch(err => {
+    console.error('Bulk validation failed:', err);
+  });
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Validation
+    function updateStatus(studentId, status) {
+        let reason = "";
+        if (status === 'rejected') {
+            reason = prompt("Raison du rejet :");
+            if (reason === null) return;
+        }
+        
+        const params = new URLSearchParams();
+        params.append('student_id', studentId);
+        params.append('status', status);
+        params.append('reason', reason);
+        
+        fetch('/api/chef-section/validate-student', {
+            method: 'POST',
+            body: params
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) location.reload();
+            else alert(data.message);
+        });
+    }
+
+    function rejectStudent(id) { updateStatus(id, 'rejected'); }
+
+    // Blocage
+    function blockStudent(id, block) {
+        let reason = "";
+        if (block) {
+            reason = prompt("Raison disciplinaire du blocage :");
+            if (reason === null) return;
+        }
+        
+        const params = new URLSearchParams();
+        params.append('student_id', id);
+        params.append('block', block);
+        params.append('reason', reason);
+        
+        fetch('/api/chef-section/block-student', {
+            method: 'POST',
+            body: params
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) location.reload();
+            else alert(data.message);
+        });
+    }
+
+    // Horaires
+    const scheduleForm = document.getElementById('scheduleForm');
+    scheduleForm.onsubmit = function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch('/api/chef-section/schedule/save', {
+            method: 'POST',
+            body: new URLSearchParams(formData)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message);
+            }
+        });
+    };
+
+    function resetScheduleForm() {
+        scheduleForm.reset();
+        document.getElementById('schedule_id').value = "";
+        document.getElementById('modalTitle').innerText = "Nouvel Horaire";
+    }
+
+    function editSchedule(s) {
+        document.getElementById('schedule_id').value = s.id;
+        scheduleForm.exam_label.value = s.exam_label;
+        scheduleForm.exam_date.value = s.exam_date;
+        scheduleForm.start_time.value = s.start_time;
+        scheduleForm.end_time.value = s.end_time;
+        scheduleForm.teacher.value = s.teacher;
+        
+        // Coche les promos
+        const promoIds = s.promotion_ids ? s.promotion_ids.split(',') : [];
+        document.querySelectorAll('input[name="promotion_ids"]').forEach(chk => {
+            chk.checked = promoIds.includes(chk.value);
+        });
+        
+        document.getElementById('modalTitle').innerText = "Modifier l'Horaire";
+        new bootstrap.Modal(document.getElementById('scheduleModal')).show();
+    }
+
+    function deleteSchedule(id) {
+        if(confirm("Voulez-vous vraiment supprimer cet horaire ?")) {
+            fetch(`/api/chef-section/schedule/delete/${id}`, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => location.reload());
+        }
+    }
+
+    // Chart
+    const ctx = document.getElementById('academicChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Validés', 'Rejetés', 'En attente'],
+            datasets: [{
+                data: [{{ stats.validated_count }}, {{ stats.rejected_count }}, {{ stats.pending_count }}],
+                backgroundColor: ['#0dcaf0', '#dc3545', '#ffc107'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // Filtre pour le tableau de suivi
+    function filterTrackingTable() {
+        const input = document.getElementById("trackingSearch");
+        const filter = input.value.toUpperCase();
+        const table = document.getElementById("trackingTable");
+        const tr = table.getElementsByTagName("tr");
+        for (let i = 1; i < tr.length; i++) {
+            const tdExamen = tr[i].getElementsByTagName("td")[0];
+            const tdPromo = tr[i].getElementsByTagName("td")[2];
+            if (tdExamen || tdPromo) {
+                const txtValue = (tdExamen.textContent || tdExamen.innerText) + " " + (tdPromo.textContent || tdPromo.innerText);
+                if (txtValue.toUpperCase().indexOf(filter) > -1) tr[i].style.display = ""; else tr[i].style.display = "none";
+            }
+        }
+    }
+</script>
+
+<script>
+/* ===== NOUVELLES FONCTIONS POUR LE CHANGEMENT DE STATUT ===== */
+let currentStatusStudentId = null;
+
+function openStatusModal(btn){
+    if(!btn) return;
+    currentStatusStudentId = btn.getAttribute('data-student-id');
+    const name = btn.getAttribute('data-student-name') || 'Étudiant';
+    const matricule = btn.getAttribute('data-matricule') || 'N/A';
+    const currentStatus = btn.getAttribute('data-current-status') || 'pending';
+    const rejectionReason = btn.getAttribute('data-rejection-reason') || '';
+    document.getElementById('statusStudentName').textContent = name;
+    document.getElementById('statusStudentMatricule').textContent = 'Matricule : ' + matricule;
+    document.querySelectorAll('input[name="newStatus"]').forEach(r => r.checked = false);
+    const radioMap = { 'validated': 'statusValidated', 'pending': 'statusPending', 'rejected': 'statusRejected' };
+    const radioId = radioMap[currentStatus];
+    if (radioId) { const radio = document.getElementById(radioId); if (radio) radio.checked = true; }
+    document.getElementById('rejectionReason').value = rejectionReason;
+    document.getElementById('statusComment').value = '';
+    toggleRejectionReason();
+    const modalEl = document.getElementById('statusModal');
+    if (modalEl) { const modal = bootstrap.Modal.getOrCreateInstance(modalEl); modal.show(); }
+}
+
+function openObservationsModal(btn){
+    if(!btn) return;
+    const obs = btn.getAttribute('data-obs') || '';
+    const blockReason = btn.getAttribute('data-block-reason') || '';
+    document.getElementById('obsAcademic').textContent = obs.trim() || 'Aucune observation académique';
+    document.getElementById('obsBlock').textContent = blockReason.trim() || 'Aucun blocage actif';
+    const modalEl = document.getElementById('observationsModal');
+    if (modalEl) { const modal = bootstrap.Modal.getOrCreateInstance(modalEl); modal.show(); }
+}
+
+function toggleRejectionReason(){
+    const rejected = document.getElementById('statusRejected');
+    const field = document.getElementById('rejectionReasonField');
+    if (rejected && field) field.style.display = rejected.checked ? 'block' : 'none';
+}
+
+function submitStatusChange(){
+    if (!currentStatusStudentId) { showToast('Erreur : aucun étudiant sélectionné.', 'danger'); return; }
+    const selected = document.querySelector('input[name="newStatus"]:checked');
+    if (!selected) { showToast('Veuillez choisir un nouveau statut.', 'warning'); return; }
+    const newStatus = selected.value;
+    const reason = (document.getElementById('rejectionReason').value || '').trim();
+    const comment = (document.getElementById('statusComment').value || '').trim();
+    if (newStatus === 'rejected' && !reason) { showToast('Le motif du rejet est obligatoire.', 'warning'); return; }
+    const params = new URLSearchParams();
+    params.append('student_id', currentStatusStudentId);
+    params.append('status', newStatus);
+    params.append('reason', reason);
+    params.append('comment', comment);
+    const modalEl = document.getElementById('statusModal');
+    if (modalEl) { const modal = bootstrap.Modal.getInstance(modalEl); if (modal) modal.hide(); }
+    fetch('/api/chef-section/validate-student', { method: 'POST', body: params })
+    .then(res => res.json())
+    .then(data => {
+        if (data && data.success) {
+            showToast('✅ Statut mis à jour avec succès.', 'success');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showToast('Erreur : ' + (data && data.message ? data.message : 'Réponse inattendue'), 'danger');
+        }
+    })
+    .catch(err => { console.error('Erreur:', err); showToast('Erreur réseau lors de la mise à jour.', 'danger'); });
+}
+
+function showToast(message, type){
+    const toastContainer = document.getElementById('toastContainer');
+    if (!toastContainer) { alert(message); return; }
+    const id = 'toast-' + Date.now();
+    const iconMap = { 'success': '✅', 'danger': '❌', 'warning': '⚠️', 'info': 'ℹ️' };
+    const colorMap = { 'success': 'bg-success', 'danger': 'bg-danger', 'warning': 'bg-warning text-dark', 'info': 'bg-info text-dark' };
+    const html = '<div id="' + id + '" class="toast align-items-center text-white ' + (colorMap[type] || 'bg-secondary') + ' border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true"><div class="d-flex"><div class="toast-body">' + (iconMap[type] || '') + ' ' + message + '</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Fermer"></button></div></div>';
+    toastContainer.insertAdjacentHTML('beforeend', html);
+    const toastEl = document.getElementById(id);
+    if (toastEl) {
+        const t = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 4000 });
+        t.show();
+        toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('.btn-change-status').forEach(btn => { btn.addEventListener('click', function(){ openStatusModal(this); }); });
+    document.querySelectorAll('.btn-view-obs').forEach(btn => { btn.addEventListener('click', function(){ openObservationsModal(this); }); });
+    document.querySelectorAll('input[name="newStatus"]').forEach(r => { r.addEventListener('change', toggleRejectionReason); });
+});
+</script>
+{% endblock %}

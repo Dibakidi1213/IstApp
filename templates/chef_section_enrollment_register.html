@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2>📝 Registre d'Enrôlement</h2>
+        </div>
+        <div class="col-md-6 text-end">
+            {% if is_admin and sections_list %}
+            <form method="GET" class="d-inline">
+                <select name="section_id" class="form-select d-inline-block" style="width: auto;"
+                    onchange="this.form.submit()">
+                    <option value="">-- Toutes les sections --</option>
+                    {% for section in sections_list %}
+                    <option value="{{ section.id }}" {% if section.id==section_id %}selected{% endif %}>
+                        {{ section.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if section_info %}
+    <div class="alert alert-info">
+        <strong>Section:</strong> {{ section_info.name }}
+    </div>
+    {% endif %}
+
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">Sélectionner une Promotion</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                {% if is_admin and section_id %}
+                <input type="hidden" name="section_id" value="{{ section_id }}">
+                {% endif %}
+                <div class="col-md-6">
+                    <label class="form-label">Promotion:</label>
+                    <select name="promotion_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- Sélectionner une promotion --</option>
+                        {% for promo in promotions_list %}
+                        <option value="{{ promo.id }}" {% if promo.id==selected_promo_id %}selected{% endif %}>
+                            {{ promo.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_promo_id %}
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h4 class="mb-0">✅ Étudiants en Ordre de Paiement ({{ enrolled_students|length }} total)</h4>
+        </div>
+        <div class="card-body">
+            {% if enrolled_students %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover table-bordered border-success">
+                    <thead class="table-success text-dark">
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Nom Complet</th>
+                            <th class="text-center">Sexe</th>
+                            <th>Date de Paiement</th>
+                            <th class="text-center">Nb Paiements</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in enrolled_students %}
+                        <tr>
+                            <td class="text-center"><strong>{{ loop.index }}</strong></td>
+                            <td><strong>{{ student.full_name }}</strong></td>
+                            <td class="text-center">
+                                {% if student.sexe == 'M' %}<span class="badge bg-primary">M</span>
+                                {% elif student.sexe == 'F' %}<span class="badge bg-danger">F</span>
+                                {% else %}-{% endif %}
+                            </td>
+                            <td>{{ student.first_enrollment_date[:10] if student.first_enrollment_date else '-' }}</td>
+                            <td class="text-center"><span class="badge bg-success">{{ student.payment_count }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-warning mb-0 text-center">Aucun étudiant n'est encore en ordre de paiement pour
+                cette promotion.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- NOUVEAU: Situation des étudiants non encore en ordre -->
+    <div class="card mb-4 no-print">
+        <div class="card-header bg-danger text-white">
+            <h4 class="mb-0">⚠️ Étudiants non encore en Ordre ({{ pending_students|length }} total)</h4>
+        </div>
+        <div class="card-body">
+            {% if pending_students %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover table-bordered border-danger">
+                    <thead class="table-danger text-dark">
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th>Nom Complet</th>
+                            <th class="text-center">Sexe</th>
+                            <th class="text-center">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in pending_students %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td>{{ student.full_name }}</td>
+                            <td class="text-center">
+                                {% if student.sexe == 'M' %}<span class="badge bg-primary">M</span>
+                                {% elif student.sexe == 'F' %}<span class="badge bg-danger">F</span>
+                                {% else %}-{% endif %}
+                            </td>
+                            <td class="text-center"><span class="badge bg-danger">Non Payé</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-success mb-0 text-center">Tous les étudiants de cette promotion sont en ordre de
+                paiement !</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row mb-5 no-print">
+        <div class="col-md-12 text-center">
+            <button class="btn btn-lg btn-primary px-5 shadow-sm" onclick="window.print()">🖨️ Imprimer le
+                Registre</button>
+            <button class="btn btn-lg btn-outline-secondary px-4 ms-2 shadow-sm" onclick="exportToCSV()">📥 Exporter
+                CSV</button>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        Sélectionnez une promotion pour voir le registre d'enrôlement.
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    function exportToCSV() {
+        const table = document.querySelector('table');
+        let csv = [];
+
+        // Header
+        const headers = [];
+        table.querySelectorAll('thead th').forEach(th => {
+            headers.push(th.textContent);
+        });
+        csv.push(headers.join(','));
+
+        // Rows
+        table.querySelectorAll('tbody tr').forEach(tr => {
+            const row = [];
+            tr.querySelectorAll('td').forEach(td => {
+                row.push('"' + td.textContent.trim() + '"');
+            });
+            csv.push(row.join(','));
+        });
+
+        // Download
+        const csvContent = csv.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'registre_enrolement.csv';
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+</script>
+
+<style>
+    @media print {
+
+        .form-group,
+        .btn,
+        .card-header {
+            display: none;
+        }
+
+        body {
+            padding: 0;
+            margin: 0;
+        }
+    }
+</style>
+{% endblock %}

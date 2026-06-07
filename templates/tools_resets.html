@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card p-3">
+  <h4 class="mb-3">Outils — Réinitialisations</h4>
+  <p class="text-muted">Attention : ces actions sont irréversibles. Seuls les administrateurs doivent procéder.</p>
+
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card p-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Locaux</div>
+            <div class="fw-bold">{{ summary.rooms if summary.rooms is defined else 0 }}</div>
+          </div>
+          <form method="post" onsubmit="return confirmSecretSubmission(event, 'Supprimer tous les locaux ?')">
+            <input type="hidden" name="action" value="rooms">
+            <input type="hidden" name="admin_password" class="admin-password-input" value="">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card p-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Examens</div>
+            <div class="fw-bold">{{ summary.exams if summary.exams is defined else 0 }}</div>
+          </div>
+          <form method="post" onsubmit="return confirmSecretSubmission(event, 'Supprimer tous les examens et liaisons ?')">
+            <input type="hidden" name="action" value="exams">
+            <input type="hidden" name="admin_password" class="admin-password-input" value="">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card p-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Étudiants</div>
+            <div class="fw-bold">{{ summary.students if summary.students is defined else 0 }}</div>
+          </div>
+          <form method="post" onsubmit="return confirmSecretSubmission(event, 'Supprimer tous les étudiants ?')">
+            <input type="hidden" name="action" value="students">
+            <input type="hidden" name="admin_password" class="admin-password-input" value="">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Affectations</div>
+            <div class="fw-bold">{{ summary.supervisor_assignments }}</div>
+          </div>
+              <form method="post" onsubmit="return confirmSecretSubmission(event, 'Réinitialiser les affectations des surveillants ? Cette action supprimera toutes les affectations.')">
+                <input type="hidden" name="action" value="supervisor_assignments">
+                <input type="hidden" name="admin_password" class="admin-password-input" value="">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Réinitialiser</button>
+              </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card p-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Paiements surveillants</div>
+            <div class="fw-bold">{{ summary.supervisor_payments }}</div>
+          </div>
+              <form method="post" onsubmit="return confirmSecretSubmission(event, 'Supprimer tous les paiements des surveillants ?')">
+                <input type="hidden" name="action" value="supervisor_payments">
+                <input type="hidden" name="admin_password" class="admin-password-input" value="">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+              </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card p-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-muted">Paiements d'enrôlement</div>
+            <div class="fw-bold">{{ summary.enrollment_payments }}</div>
+          </div>
+              <form method="post" onsubmit="return confirmSecretSubmission(event, 'Supprimer tous les paiements d\'enrôlement ?')">
+                <input type="hidden" name="action" value="enrollment_payments">
+                <input type="hidden" name="admin_password" class="admin-password-input" value="">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+              </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <hr class="my-3">
+  <div>
+    <form method="post" onsubmit="return confirmSecretSubmission(event, 'Réinitialiser TOUTES les données listées (affectations + paiements) ?')">
+      <input type="hidden" name="action" value="all">
+      <input type="hidden" name="admin_password" class="admin-password-input" value="">
+      <button type="submit" class="btn btn-danger">Réinitialiser tout</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

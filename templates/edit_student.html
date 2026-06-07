@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .edit-card {
+    max-width: 600px;
+    margin: 0 auto;
+    border: none;
+    border-radius: 1rem;
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+    overflow: hidden;
+  }
+  .edit-card-header {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: white;
+    padding: 1.5rem;
+  }
+  .edit-card-header h5 {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  .edit-card-header small {
+    opacity: 0.85;
+    font-size: 0.8rem;
+  }
+  html[data-theme="dark"] .edit-card {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+  }
+  html[data-theme="dark"] .edit-card .card-body {
+    background: #1e293b !important;
+  }
+</style>
+
+<div class="container py-4">
+  <!-- Fil d'Ariane -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('promotions') }}">Promotions</a></li>
+      {% if promotion %}
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('promotion_students', promotion_id=promotion.id) }}">{{ promotion.name }}</a>
+      </li>
+      {% endif %}
+      <li class="breadcrumb-item active">Modifier l'étudiant</li>
+    </ol>
+  </nav>
+
+  <div class="edit-card card">
+    <!-- En-tête -->
+    <div class="edit-card-header">
+      <h5>✏️ Modifier l'étudiant</h5>
+      <small>Promotion : <strong>{{ promotion.name if promotion else '—' }}</strong></small>
+    </div>
+
+    <!-- Formulaire -->
+    <div class="card-body p-4">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" novalidate>
+        <!-- Nom complet -->
+        <div class="mb-3">
+          <label for="full_name" class="form-label fw-semibold">
+            Nom complet <span class="text-danger">*</span>
+          </label>
+          <input type="text"
+                 class="form-control form-control-lg"
+                 id="full_name"
+                 name="full_name"
+                 value="{{ student.full_name }}"
+                 required
+                 placeholder="Nom et prénom de l'étudiant">
+        </div>
+
+        <!-- Matricule -->
+        <div class="mb-3">
+          <label for="matricule" class="form-label fw-semibold">Matricule</label>
+          <input type="text"
+                 class="form-control"
+                 id="matricule"
+                 name="matricule"
+                 value="{{ student.matricule or '' }}"
+                 placeholder="Matricule de l'étudiant">
+          <div class="form-text">Doit être unique. Laissez vide pour conserver l'actuel.</div>
+        </div>
+
+        <!-- Sexe -->
+        <div class="mb-4">
+          <label for="sexe" class="form-label fw-semibold">Sexe</label>
+          <select class="form-select" id="sexe" name="sexe">
+            <option value="" {% if not student.sexe %}selected{% endif %}>-- Non spécifié --</option>
+            <option value="M" {% if student.sexe == 'M' %}selected{% endif %}>👨 Masculin</option>
+            <option value="F" {% if student.sexe == 'F' %}selected{% endif %}>👩 Féminin</option>
+          </select>
+        </div>
+
+        <!-- Boutons -->
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-warning flex-grow-1 fw-bold">
+            ✅ Enregistrer les modifications
+          </button>
+          {% if promotion %}
+          <a href="{{ url_for('promotion_students', promotion_id=promotion.id) }}"
+             class="btn btn-outline-secondary">
+            ✕ Annuler
+          </a>
+          {% else %}
+          <a href="{{ url_for('promotions') }}" class="btn btn-outline-secondary">
+            ✕ Annuler
+          </a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

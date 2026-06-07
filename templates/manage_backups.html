@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .backups-header {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a5bc4 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.15);
+  }
+
+  .backups-header h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0 0 0.3rem 0;
+  }
+
+  .backups-header p {
+    font-size: 0.95rem;
+    opacity: 0.95;
+    margin: 0;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .btn {
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a5bc4 100%);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+  }
+
+  .btn-secondary {
+    background: #6c757d;
+    color: white;
+  }
+
+  .btn-secondary:hover {
+    background: #5a6268;
+  }
+
+  .backups-table {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+  }
+
+  .table {
+    margin: 0;
+    border-collapse: collapse;
+  }
+
+  .table thead {
+    background: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+  }
+
+  .table th {
+    padding: 1rem;
+    font-weight: 600;
+    color: #2c3e50;
+    text-align: left;
+  }
+
+  .table td {
+    padding: 1rem;
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  .table tbody tr:hover {
+    background: #f8f9fa;
+  }
+
+  .backup-name {
+    font-weight: 600;
+    color: #2c3e50;
+    font-family: monospace;
+    font-size: 0.9rem;
+  }
+
+  .backup-date {
+    color: #6c757d;
+    font-size: 0.85rem;
+  }
+
+  .backup-size {
+    background: linear-gradient(135deg, rgba(13, 110, 253, 0.05) 0%, rgba(13, 110, 253, 0.02) 100%);
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    font-weight: 500;
+    color: #0d6efd;
+    font-size: 0.9rem;
+  }
+
+  .action-cell {
+    display: flex;
+    gap: 0.3rem;
+  }
+
+  .btn-sm {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+  }
+
+  .btn-restore {
+    background: #28a745;
+    color: white;
+  }
+
+  .btn-restore:hover {
+    background: #218838;
+  }
+
+  .btn-delete {
+    background: #dc3545;
+    color: white;
+  }
+
+  .btn-delete:hover {
+    background: #c82333;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #6c757d;
+  }
+
+  .empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+  }
+
+  .empty-state h3 {
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+  }
+
+  .info-box {
+    background: linear-gradient(135deg, rgba(13, 110, 253, 0.05) 0%, rgba(13, 110, 253, 0.02) 100%);
+    border-left: 3px solid #0d6efd;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .info-box h6 {
+    color: #0d6efd;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+  }
+
+  .info-box p {
+    color: #6c757d;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+</style>
+
+<div class="container-fluid py-4">
+  <div class="backups-header">
+    <h1>📁 Gestion des Sauvegardes</h1>
+    <p>Consultez, restaurez ou supprimez vos sauvegardes de base de données</p>
+  </div>
+
+  <div class="action-buttons">
+    <a href="{{ url_for('backup_database') }}" class="btn btn-primary">
+      <span>💾</span> Nouvelle Sauvegarde
+    </a>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">
+      <span>🏠</span> Tableau de Bord
+    </a>
+  </div>
+
+  <div class="info-box">
+    <h6>💡 À propos des sauvegardes</h6>
+    <p>Les sauvegardes contiennent une copie complète de la base de données et peuvent être restaurées à tout moment. La taille du fichier dépend de la quantité de données dans votre système.</p>
+  </div>
+
+  {% if backups %}
+    <div class="backups-table">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>📄 Nom de la Sauvegarde</th>
+            <th>📅 Date</th>
+            <th>💾 Taille</th>
+            <th>⚙️ Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for backup in backups %}
+            <tr>
+              <td>
+                <div class="backup-name">{{ backup.name }}</div>
+              </td>
+              <td>
+                <div class="backup-date">{{ backup.date }}</div>
+              </td>
+              <td>
+                <span class="backup-size">{{ backup.size_mb }} MB</span>
+              </td>
+              <td>
+                <div class="action-cell">
+                  <a href="{{ url_for('download_backup', filename=backup.name) }}" class="btn btn-sm btn-primary" title="Télécharger sur mon PC">
+                    📥 Télécharger
+                  </a>
+                  <a href="{{ url_for('restore_database', filename=backup.name) }}" class="btn btn-sm btn-restore">
+                    🔄 Restaurer
+                  </a>
+                  <form method="POST" action="{{ url_for('delete_backup', filename=backup.name) }}" style="display: inline;" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette sauvegarde ?');">
+                    <button type="submit" class="btn btn-sm btn-delete">
+                      🗑️ Supprimer
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="backups-table">
+      <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <h3>Aucune sauvegarde trouvée</h3>
+        <p>Créez votre première sauvegarde en cliquant sur "Nouvelle Sauvegarde".</p>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- En-tête pour impression (caché à l'écran) -->
+<div class="print-header d-print-block d-none">
+  <div style="text-align: center; margin-bottom: 20px;">
+    <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" style="height: 60px; margin-right: 15px;">
+      <div>
+        <h4 style="margin: 0;">IST Mbanza ngungu</h4>
+        <p style="margin: 2px 0; font-weight: bold;">Liste des Etudiants - {{ room_name }}</p>
+        <p style="margin: 0; font-size: 12px;">
+          Session: {{ exam['label'] }} | Vacation: {{ exam['session_type'] or 'Non définie' }}
+        </p>
+        <p style="margin: 0; font-size: 12px;">
+          Période de passation:
+          {% if exam_period and exam_period.get('start_date') and exam_period.get('end_date') %}
+            Date début: {{ exam_period['start_date']|date_fr }} | Date fin: {{ exam_period['end_date']|date_fr }}
+          {% else %}
+            Non définie
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Contenu principal (visible à l'écran) -->
+<div class="presence-page">
+  <style>
+    .presence-page {
+      margin-top: 3.25rem !important;
+      padding-top: 0.5rem !important;
+    }
+    .presence-page h5 {
+      margin-bottom: 0.05rem !important;
+      line-height: 1.15 !important;
+    }
+    .presence-page .text-muted {
+      margin-bottom: 0.15rem !important;
+      line-height: 1.1 !important;
+    }
+    .presence-page .mb-1,
+    .presence-page .mb-2,
+    .presence-page .mb-4 {
+      margin-bottom: 0.3rem !important;
+    }
+    .presence-page .btn-group .btn {
+      padding: 0.22rem 0.55rem !important;
+      font-size: 0.82rem !important;
+      line-height: 1.1 !important;
+      min-width: 74px !important;
+      text-align: center !important;
+    }
+    main.container {
+      max-width: 100% !important;
+      padding-left: 15px !important;
+      padding-right: 15px !important;
+    }
+    .mb-4 {
+      display: block !important;
+      width: 100% !important;
+      clear: both !important;
+      float: none !important;
+    }
+    .table-responsive {
+      display: block !important;
+      width: 100% !important;
+      clear: both !important;
+      float: none !important;
+    }
+    .bench-separator td {
+      border-bottom: 3px solid #000 !important;
+    }
+  </style>
+  <!-- En-tête principal -->
+  <div class="mb-4" style="display: block !important; width: 100% !important; clear: both !important;">
+    <div>
+      <div class="mb-1">
+        <h5>Liste des Etudiants - {{ room_name }}</h5>
+        <p class="text-muted mb-0">
+          <strong>Session:</strong> {{ exam['label'] }}
+        </p>
+        <p class="text-muted mb-0">
+          <strong>Vacation:</strong> {{ exam['session_type'] or 'Non définie' }}
+        </p>
+        <p class="text-muted mb-0">
+          <strong>Période de passation:</strong>
+          {% if exam_period and exam_period.get('start_date') and exam_period.get('end_date') %}
+            Date début: {{ exam_period['start_date']|date_fr }} | Date fin: {{ exam_period['end_date']|date_fr }}
+          {% else %}
+            Non définie
+          {% endif %}
+        </p>
+      </div>
+      <div class="text-end">
+        <div class="btn-group" role="group">
+          <button class="btn btn-outline-secondary" onclick="window.history.back()">Retour</button>
+          <a class="btn btn-outline-danger" href="{{ url_for('room_list_download_pdf', room_id=room_id, exam_id=exam['id'], exam_date=exam['exam_date'], session_type=exam['session_type']) }}">Télécharger PDF</a>
+          <a class="btn btn-outline-success" href="{{ url_for('room_list_download_docx', room_id=room_id, exam_id=exam['id'], exam_date=exam['exam_date'], session_type=exam['session_type']) }}">Télécharger DOCX</a>
+          <button class="btn btn-primary" onclick="window.print()">Imprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="clear: both !important; height: 4px;"></div>
+
+  <!-- Tableau des étudiants -->
+  <div class="table-responsive" style="clear: both !important; display: block !important; width: 100% !important; margin-top: 0 !important;">
+    <table class="table table-bordered table-sm" style="border: 2px solid #000; width: 100% !important;">
+      <thead class="table-light" style="background-color: #f0f0f0;">
+        <tr>
+          <th style="border: 2px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 80px;">Place</th>
+          <th style="border: 2px solid #000; padding: 8px; text-align: center; font-weight: bold;">Nom</th>
+          <th style="border: 2px solid #000; padding: 8px; text-align: center; font-weight: bold;">Promotion</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set spb = students_per_bench or 1 %}
+        {% for r in rows %}
+          <tr class="{% if spb > 0 and (r['seat_number'] % spb == 0) %}bench-separator{% endif %}">
+            <td style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">{{ r['seat_number'] }}</td>
+            <td style="border: 1px solid #000; padding: 8px;">{{ r['full_name'] }}</td>
+            <td style="border: 1px solid #000; padding: 8px;">{{ r['promotion_name'] }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="3" class="text-center text-muted" style="border: 1px solid #000; padding: 20px;">
+              <i class="fas fa-info-circle"></i> Aucune donnée disponible.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Section signatures pour impression -->
+<div style="margin-top: 40px; page-break-inside: avoid;">
+  <div style="display: grid; grid-template-columns: 1fr; gap: 40px; margin-top: 40px;">
+    <div style="border-top: 1px solid #000; padding-top: 10px; text-align: center;">
+      <div style="min-height: 40px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 10px;">
+        {% if other_supervisors %}
+          <strong>{{ ', '.join(other_supervisors) }}</strong>
+        {% else %}
+          <span style="color: #ccc;">_______________________</span>
+        {% endif %}
+      </div>
+      <span style="font-size: 12px;">Le Chef de Section</span>
+    </div>
+  </div>
+</div>
+
+<!-- Pied de page pour impression -->
+<div class="print-footer d-print-block d-none">
+  <small>&copy; 2026 IST_ÉLISTUD EXAM - Version 1.1</small>
+</div>
+
+<style>
+/* Styles pour l'impression */
+@media print {
+  /* Cacher les éléments non désirés */
+  nav, footer, .btn, .alert, .d-print-none {
+    display: none !important;
+  }
+  
+  /* Afficher les éléments d'impression */
+  .print-header, .d-print-block {
+    display: block !important;
+  }
+  
+  /* Réinitialiser les marges */
+  body {
+    margin: 0 !important;
+    padding: 5mm 10mm 10mm 10mm !important;
+    background: white !important;
+    font-size: 11pt !important;
+  }
+  
+  /* En-tête d'impression */
+  .print-header {
+    margin-bottom: 15mm !important;
+    page-break-inside: avoid !important;
+  }
+  
+  /* Styles du tableau à l'impression */
+  .table-responsive {
+    overflow: visible !important;
+  }
+  
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    border: 2px solid #000 !important;
+    font-size: 10pt !important;
+    margin-top: 10mm !important;
+    page-break-inside: auto !important;
+  }
+  
+  th, td {
+    border: 1px solid #000 !important;
+    padding: 6px 8px !important;
+    vertical-align: middle !important;
+  }
+
+  .bench-separator td {
+    border-bottom: 3px solid #000 !important;
+  }
+  
+  thead {
+    display: table-header-group !important;
+  }
+  
+  th {
+    background-color: #f0f0f0 !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+  
+  /* Pied de page fixe */
+  .print-footer {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    text-align: center !important;
+    font-size: 8pt !important;
+    color: #666 !important;
+    padding: 5mm !important;
+    background: white !important;
+    border-top: 1px solid #ccc !important;
+  }
+  
+  /* Espace pour éviter le chevauchement avec le pied de page */
+  body {
+    padding-bottom: 20mm !important;
+  }
+}
+
+/* Styles responsives pour mobile */
+@media screen and (max-width: 768px) {
+  .btn-group-vertical {
+    width: 100%;
+  }
+  
+  .btn-group-vertical .btn {
+    width: 100%;
+    text-align: left;
+  }
+  
+  .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .table {
+    min-width: 600px;
+    font-size: 0.9rem;
+  }
+  
+  .col-md-4.text-md-end {
+    margin-top: 15px;
+  }
+}
+
+@media screen and (max-width: 576px) {
+  .presence-page {
+    margin-top: 4rem !important;
+    padding-top: 0.5rem !important;
+  }
+  .table {
+    min-width: 500px;
+    font-size: 0.85rem;
+  }
+  
+  .card-title {
+    font-size: 1.1rem;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .presence-page {
+    margin-top: 4.5rem !important;
+    padding-top: 0.25rem !important;
+  }
+  .table {
+    min-width: 400px;
+    font-size: 0.8rem;
+  }
+  
+  th, td {
+    padding: 4px 6px !important;
+  }
+}
+
+/* Styles généraux pour l'écran */
+@media screen {
+  .print-header, .print-footer {
+    display: none;
+  }
+  
+  .container-fluid {
+    padding: 15px;
+  }
+  
+  .card {
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .table {
+    margin-top: 0;
+    background-color: white;
+  }
+  
+  .table th {
+    background-color: #f8f9fa;
+  }
+}
+</style>
+
+<script>
+// Script pour améliorer l'impression
+document.addEventListener('DOMContentLoaded', function() {
+  // Assurer que les images sont chargées avant l'impression
+  const printBtn = document.querySelector('.btn-primary');
+  if (printBtn) {
+    printBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      // Vérifier si le logo est chargé
+      const logo = document.querySelector('.print-header img');
+      if (logo && !logo.complete) {
+        logo.onload = function() {
+          setTimeout(function() {
+            window.print();
+          }, 500);
+        };
+      } else {
+        setTimeout(function() {
+          window.print();
+        }, 500);
+      }
+    });
+  }
+  
+  // Ajouter des tooltips aux boutons
+  const buttons = document.querySelectorAll('.btn');
+  buttons.forEach(btn => {
+    btn.setAttribute('title', btn.textContent.trim());
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,573 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 1.5rem;
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.2);
+  }
+
+  .table-premium {
+    margin-bottom: 0;
+  }
+
+  .table-premium thead th {
+    background-color: #f8f9fc;
+    border-bottom: 2px solid #e3e6f0;
+    color: #4e73df;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1rem;
+    padding: 1rem;
+  }
+
+  .table-premium tbody td {
+    padding: 1.2rem 1rem;
+    vertical-align: middle;
+    color: #5a5c69;
+    border-bottom: 1px solid #e3e6f0;
+  }
+
+  .filter-pill {
+    text-decoration: none !important;
+    padding: 8px 20px;
+    border-radius: 50px;
+    background: #f8f9fc;
+    color: #4e73df;
+    font-weight: 700;
+    font-size: 0.8rem;
+    border: 1px solid #e3e6f0;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: inline-block;
+  }
+
+  .filter-pill:hover {
+    background: #eaecf4;
+    border-color: #4e73df;
+    transform: translateY(-1px);
+  }
+
+  .filter-pill.active {
+    background: var(--primary-gradient);
+    color: white !important;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.2);
+  }
+
+  .user-avatar-circle {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.2) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4e73df;
+    font-weight: 800;
+    font-size: 1.1rem;
+  }
+
+  .role-badge-premium {
+    font-size: 0.65rem;
+    padding: 0.4em 1em;
+    border-radius: 50px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border: 1px solid transparent;
+  }
+
+  .status-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+  }
+
+  .status-online { background-color: #1cc88a; box-shadow: 0 0 0 3px rgba(28, 200, 138, 0.2); }
+  .status-offline { background-color: #f6c23e; box-shadow: 0 0 0 3px rgba(246, 194, 62, 0.2); }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control-premium, .form-select-premium {
+    border-radius: 0.6rem;
+    border: 1px solid #d1d3e2;
+    padding: 0.6rem 1rem;
+  }
+
+  .action-btn {
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    transition: all 0.2s;
+    border: 1px solid #e3e6f0;
+    background: white;
+    text-decoration: none !important;
+  }
+
+  .action-btn:hover {
+    background-color: #f8f9fc;
+    transform: translateY(-2px);
+  }
+</style>
+
+<div class="container admin-page-container">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <div>
+          <h1 class="h3 mb-0 text-gray-800 fw-bold">👥 Gestion des Utilisateurs</h1>
+          <p class="text-muted mb-0">Contrôle des accès, rôles et annuaire des comptes institutionnels.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <div class="badge bg-white text-primary rounded-pill px-3 py-2 border shadow-sm">
+            {{ users|length }} Comptes Actifs
+          </div>
+          <button class="btn btn-primary btn-premium shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCreateUser">
+            ➕ Nouveau Compte
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card card-premium shadow-sm overflow-visible">
+        <div class="card-body py-3">
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="small fw-bold text-muted me-2 text-uppercase" style="letter-spacing: 1px;">Filtrer :</span>
+            <a href="{{ url_for('manage_users') }}" class="filter-pill {% if filter_role == 'all' %}active{% endif %}">Tout Voir</a>
+            <a href="{{ url_for('manage_users', filter_role='admin') }}" class="filter-pill {% if filter_role == 'admin' %}active{% endif %}">Admins</a>
+            <a href="{{ url_for('manage_users', filter_role='chef_section') }}" class="filter-pill {% if filter_role == 'chef_section' %}active{% endif %}">Chefs Section</a>
+            <a href="{{ url_for('manage_users', filter_role='agent') }}" class="filter-pill {% if filter_role == 'agent' %}active{% endif %}">Agents</a>
+            <a href="{{ url_for('manage_users', filter_role='student') }}" class="filter-pill {% if filter_role == 'student' %}active{% endif %}">Étudiants</a>
+            <a href="{{ url_for('manage_users', filter_role='supervisor') }}" class="filter-pill {% if filter_role == 'supervisor' %}active{% endif %}">Surveillants</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenu Principal -->
+  <div class="row">
+    <div class="col-12">
+      <!-- Zone Actions de Masse (Étudiants) -->
+      {% if filter_role == 'student' %}
+      <div class="card card-premium border-start-primary mb-4" style="border-left: 5px solid #4e73df !important;">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-start gap-4">
+            <div class="session-icon-circle" style="width: 60px; height: 60px; border-radius: 15px; background: rgba(78, 115, 223, 0.1); color: #4e73df; display: flex; align-items: center; justify-content: center; font-size: 1.8rem;">
+              ⚡
+            </div>
+            <div class="flex-grow-1">
+              <h6 class="fw-bold text-dark mb-1">Génération de Comptes Étudiants en Masse</h6>
+              <p class="text-muted small mb-4">Créez automatiquement des accès pour toute une promotion.</p>
+              
+              <div class="row g-3 align-items-center">
+                <div class="col-md-5">
+                  <select id="promotion_selector_create" class="form-select form-select-premium">
+                    <option value="">-- Choisir une promotion --</option>
+                    {% for p in promotions %}
+                    <option value="{{ p.id }}">{{ p.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-7 d-flex gap-2">
+                  <button type="button" id="load_students_btn" class="btn btn-outline-primary btn-premium px-4" disabled>🔍 Analyser</button>
+                  <button type="button" id="create_bulk_btn" class="btn btn-success btn-premium px-4 shadow-sm" disabled>✓ Tout Créer</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="loading_spinner_create" class="text-center my-4" style="display:none;">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="small text-muted mt-2">Récupération des données...</p>
+          </div>
+          
+          <div id="students_list_create" class="mt-4" style="display:none;">
+            <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+              <h6 class="mb-0 fw-bold small text-primary text-uppercase">Candidats sans compte actif</h6>
+              <span class="badge bg-light text-muted border px-2">Défaut: 1234</span>
+            </div>
+            <div id="students_content_create" class="table-responsive border rounded-3 bg-white" style="max-height: 350px;"></div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Tableau des Utilisateurs -->
+      <div class="card card-premium">
+        <div class="card-premium-header">
+          <h6 class="mb-0 fw-bold">📋 Annuaire des Comptes</h6>
+        </div>
+        <div class="card-body p-0">
+          {% if users %}
+          <div class="table-responsive">
+            <table class="table table-premium align-middle">
+              <thead>
+                <tr>
+                  <th class="ps-4">Utilisateur</th>
+                  <th>Email</th>
+                  <th>Rôle & Département</th>
+                  <th>État du Compte</th>
+                  <th>Identifiants</th>
+                  <th class="text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for user in users %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center">
+                      <div class="user-avatar-circle me-3">
+                        {{ user.username[:2] | upper }}
+                      </div>
+                      <div>
+                        <div class="fw-bold text-dark">{{ user.username }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    {% if user.email %}
+                    <a href="mailto:{{ user.email }}" class="text-primary text-decoration-none small">{{ user.email }}</a>
+                    {% else %}
+                    <span class="text-muted small italic">Non défini</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if user.is_admin %}
+                    <span class="role-badge-premium bg-danger-subtle text-danger border-danger">Administrateur</span>
+                    {% elif user.is_chef_section %}
+                    <span class="role-badge-premium bg-primary-subtle text-primary border-primary">Chef de section</span>
+                    <div class="text-muted x-small mt-1 ps-1 fw-bold">{{ user.academic_section_name or 'Global' }}</div>
+                    {% elif user.is_academique %}
+                    <span class="role-badge-premium bg-success-subtle text-success border-success">Académique</span>
+                    {% elif user.is_student %}
+                    <span class="role-badge-premium bg-info-subtle text-info border-info">Étudiant</span>
+                    {% elif user.is_agent_percepteur %}
+                    <span class="role-badge-premium bg-success-subtle text-success border-success">Percepteur</span>
+                    {% elif user.is_controleur %}
+                    <span class="role-badge-premium bg-warning-subtle text-warning border-warning">Contrôleur</span>
+                    {% else %}
+                    <span class="role-badge-premium bg-secondary-subtle text-secondary border-secondary">Surveillant</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div id="user-status-{{ user.id }}">
+                      {% if user.is_active == 1 %}
+                      <span class="status-indicator status-online"></span>
+                      <span class="small fw-bold text-success">Actif</span>
+                      {% else %}
+                      <span class="status-indicator status-offline"></span>
+                      <span class="small fw-bold text-warning">Désactivé</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    {% if user.plain_password %}
+                    <div class="d-inline-flex align-items-center bg-light border rounded px-2 py-1">
+                      <code class="text-primary fw-bold small me-2">{{ user.plain_password }}</code>
+                      <button class="btn btn-sm p-0 text-muted" onclick="navigator.clipboard.writeText('{{ user.plain_password }}')" title="Copier">
+                        📋
+                      </button>
+                    </div>
+                    {% else %}
+                    <span class="text-muted x-small italic">Mot de passe chiffré</span>
+                    {% endif %}
+                  </td>
+                  <td class="pe-4 text-end">
+                    <div class="d-flex justify-content-end gap-2">
+                      {% if user.id != session.get('user_id') %}
+                      <button type="button" class="btn btn-sm toggle-status-btn fw-bold px-3 {% if user.is_active == 0 %}btn-outline-success{% else %}btn-outline-warning{% endif %}" 
+                              data-user-id="{{ user.id }}" style="border-radius: 8px;">
+                        {% if user.is_active == 0 %}Activer{% else %}Désactiver{% endif %}
+                      </button>
+                      <a href="{{ url_for('delete_user', user_id=user.id) }}" class="action-btn text-danger" 
+                         onclick="return confirm('Supprimer définitivement cet utilisateur ?');" title="Supprimer">
+                        🗑️
+                      </a>
+                      {% else %}
+                      <span class="badge bg-light text-muted border py-2 px-3 fw-normal" style="border-radius: 8px;">Moi</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <div class="mb-3 fs-1 opacity-25">👥</div>
+            <h5 class="text-muted fw-bold">Aucun utilisateur trouvé</h5>
+            <p class="text-muted small">Ajustez vos filtres pour voir plus de comptes.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Create User -->
+<div class="modal fade" id="modalCreateUser" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 1.25rem;">
+      <div class="modal-header border-0 bg-light p-4">
+        <h5 class="modal-title fw-bold text-dark">➕ Créer un nouvel accès</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post">
+        <div class="modal-body p-4">
+          <div class="row g-4">
+            <div class="col-12">
+              <label class="form-label-premium">Nom d'utilisateur</label>
+              <input class="form-control form-control-premium" name="username" placeholder="Identifiant (ex: p.mukendi)" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label-premium">Email</label>
+              <input type="email" class="form-control form-control-premium" name="email" placeholder="adresse@exemple.com" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label-premium">Mot de passe provisoire</label>
+              <input type="password" class="form-control form-control-premium" name="password" placeholder="Mot de passe" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label-premium">Rôle de l'utilisateur</label>
+              <select class="form-select form-select-premium" name="role" required>
+                <option value="supervisor" selected>Surveillant</option>
+                <option value="admin">Administrateur</option>
+                <option value="chef_section">Chef de section</option>
+                <option value="agent">Agent percepteur</option>
+                <option value="controleur">Contrôleur</option>
+              </select>
+            </div>
+            <div class="col-12" id="section_selector_div" style="display:none;">
+              <label class="form-label-premium">Section Académique (Requis pour Chef de section)</label>
+              <select name="academic_section_id" class="form-select form-select-premium">
+                <option value="">-- Sélectionner la section --</option>
+                {% for s in academic_sections %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 p-4 pt-0">
+          <button type="button" class="btn btn-light btn-premium text-muted" data-bs-dismiss="modal">Annuler</button>
+          <button type="submit" class="btn btn-primary btn-premium shadow-sm">✓ Valider la création</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const roleSelect = document.querySelector('select[name="role"]');
+        const sectionDiv = document.getElementById('section_selector_div');
+        const sectionSelect = document.querySelector('select[name="academic_section_id"]');
+
+        function updateSectionVisibility() {
+            if (roleSelect && roleSelect.value === 'chef_section') {
+                sectionDiv.style.display = 'block';
+                sectionSelect.required = true;
+            } else if (sectionDiv) {
+                sectionDiv.style.display = 'none';
+                sectionSelect.required = false;
+            }
+        }
+
+        if (roleSelect) {
+            roleSelect.addEventListener('change', updateSectionVisibility);
+            updateSectionVisibility();
+        }
+
+        document.querySelectorAll('.toggle-status-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const userId = this.dataset.userId;
+                const row = this.closest('tr');
+                const statusCell = row.querySelector(`#user-status-${userId}`);
+                
+                this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                this.disabled = true;
+
+                fetch(`/admin/users/${userId}/toggle-status`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const active = Number(data.new_status) === 1;
+                        statusCell.innerHTML = `
+                            <span class="status-indicator ${active ? 'status-online' : 'status-offline'}"></span>
+                            <span class="small fw-bold ${active ? 'text-success' : 'text-warning'}">${active ? 'Actif' : 'Désactivé'}</span>
+                        `;
+                        this.className = `btn btn-sm toggle-status-btn fw-bold px-3 ${active ? 'btn-outline-warning' : 'btn-outline-success'}`;
+                        this.innerHTML = active ? 'Désactiver' : 'Activer';
+                    }
+                })
+                .finally(() => {
+                    this.disabled = false;
+                });
+            });
+        });
+
+        const promotionSelect = document.getElementById('promotion_selector_create');
+        const loadBtn = document.getElementById('load_students_btn');
+        const createBulkBtn = document.getElementById('create_bulk_btn');
+
+        if (promotionSelect) {
+            promotionSelect.addEventListener('change', function() {
+                const hasVal = this.value !== '';
+                loadBtn.disabled = !hasVal;
+                createBulkBtn.disabled = !hasVal;
+                if (hasVal) loadStudentsByPromotion();
+            });
+        }
+
+        if (loadBtn) loadBtn.addEventListener('click', loadStudentsByPromotion);
+        if (createBulkBtn) createBulkBtn.addEventListener('click', createAccountsBulk);
+    });
+
+    function loadStudentsByPromotion() {
+        const promotionId = document.getElementById('promotion_selector_create').value;
+        const spinner = document.getElementById('loading_spinner_create');
+        const list = document.getElementById('students_list_create');
+
+        spinner.style.display = 'block';
+        list.style.display = 'none';
+
+        fetch('/api/admin/students/by-promotion/' + promotionId)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                renderStudentsTable(data.students);
+                list.style.display = 'block';
+            }
+        })
+        .finally(() => spinner.style.display = 'none');
+    }
+
+    function renderStudentsTable(students) {
+        const container = document.getElementById('students_content_create');
+        if (!students || students.length === 0) {
+            container.innerHTML = '<div class="p-4 text-center text-muted fw-bold">Tous les étudiants de cette promotion ont déjà un compte.</div>';
+            return;
+        }
+
+        let html = '<table class="table table-premium table-sm mb-0 small">';
+        html += '<thead class="bg-light"><tr><th class="ps-3">Nom Complet</th><th>Matricule</th><th class="text-end pe-3">Action</th></tr></thead><tbody>';
+        students.forEach(s => {
+            html += `<tr>
+                <td class="ps-3 fw-bold text-dark">${s.full_name}</td>
+                <td><code class="text-primary">${s.matricule || '-'}</code></td>
+                <td class="text-end pe-3">
+                    <button class="btn btn-sm btn-primary px-3 fw-bold" style="border-radius:6px; font-size:0.7rem;" onclick="createStudentAccount(${s.id}, '${s.full_name.replace(/'/g, "\\'")}')">Créer</button>
+                </td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        container.innerHTML = html;
+    }
+
+    function createStudentAccount(studentId, name) {
+        if (!confirm(`Créer un compte étudiant pour ${name} ?`)) return;
+        const form = new FormData();
+        form.append('student_id', studentId);
+        form.append('password', '1234');
+        
+        fetch('/admin/students/create-account', { method: 'POST', body: form })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) loadStudentsByPromotion();
+            else alert(data.message);
+        });
+    }
+
+    function createAccountsBulk() {
+        const promoId = document.getElementById('promotion_selector_create').value;
+        if (!confirm('Générer des comptes pour TOUS les étudiants affichés ?')) return;
+        
+        const spinner = document.getElementById('loading_spinner_create');
+        spinner.style.display = 'block';
+
+        fetch('/admin/students/create-accounts-bulk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ promotion_id: Number(promoId), password: '1234' })
+        })
+        .then(r => r.json())
+        .then(data => {
+            alert(`Succès: ${data.created || 0} comptes créés.`);
+            loadStudentsByPromotion();
+        })
+        .finally(() => spinner.style.display = 'none');
+    }
+</script>
+
+<style>
+    .bg-primary-subtle { background-color: rgba(78, 115, 223, 0.1) !important; border: 1px solid rgba(78, 115, 223, 0.2) !important; }
+    .bg-success-subtle { background-color: rgba(28, 200, 138, 0.1) !important; border: 1px solid rgba(28, 200, 138, 0.2) !important; }
+    .bg-info-subtle { background-color: rgba(54, 185, 204, 0.1) !important; border: 1px solid rgba(54, 185, 204, 0.2) !important; }
+    .bg-warning-subtle { background-color: rgba(246, 194, 62, 0.1) !important; border: 1px solid rgba(246, 194, 62, 0.2) !important; }
+    .bg-danger-subtle { background-color: rgba(231, 74, 59, 0.1) !important; border: 1px solid rgba(231, 74, 59, 0.2) !important; }
+    .bg-secondary-subtle { background-color: rgba(133, 135, 150, 0.1) !important; border: 1px solid rgba(133, 135, 150, 0.2) !important; }
+</style>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Statistiques de Présence{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <h1 class="mb-4">📈 Statistiques de Présence</h1>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Sélection</h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('presence.admin_attendance_stats') }}">
+                        <div class="mb-3">
+                            <label for="promotion" class="form-label">Promotion</label>
+                            <select class="form-select" id="promotion" name="promotion" required onchange="this.form.submit()">
+                                <option value="">-- Sélectionner une promotion --</option>
+                                {% for promo in promotions %}
+                                <option value="{{ promo['id'] }}" 
+                                    {% if selected_promotion|int == promo['id'] %}selected{% endif %}>
+                                    {{ promo['name'] }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        {% if selected_promotion %}
+                        <div class="mb-3">
+                            <label class="form-label">Vue</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="view" id="view_promo" value="promotion" 
+                                    {% if view_type == 'promotion' %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="btn btn-outline-primary" for="view_promo">
+                                    Détail Matières
+                                </label>
+
+                                <input type="radio" class="btn-check" name="view" id="view_student" value="student" 
+                                    {% if view_type == 'student' %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="btn btn-outline-primary" for="view_student">
+                                    Détail Étudiants
+                                </label>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            {% if stats_data %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        {% if view_type == 'promotion' %}
+                            Statistiques par Matière
+                        {% else %}
+                            Statistiques par Étudiant
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>
+                                    {% if view_type == 'promotion' %}
+                                        Matière
+                                    {% else %}
+                                        Étudiant
+                                    {% endif %}
+                                </th>
+                                <th class="text-center">Total</th>
+                                <th class="text-center">Présent</th>
+                                <th class="text-center">Absent</th>
+                                <th class="text-center">Retard</th>
+                                <th class="text-center">Taux</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in stats_data %}
+                            {% set rate = ((stat['present_count'] or 0) / stat['total_sessions'] * 100) if stat['total_sessions'] > 0 else 0 %}
+                            <tr>
+                                <td>
+                                    <strong>
+                                        {% if view_type == 'promotion' %}
+                                            {{ stat['subject_name'] }}
+                                        {% else %}
+                                            {{ stat['full_name'] }}
+                                            {% if stat['matricule'] %}
+                                                <br><small class="text-muted">{{ stat['matricule'] }}</small>
+                                            {% endif %}
+                                        {% endif %}
+                                    </strong>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary">{{ stat['total_sessions'] }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success">{{ stat['present_count'] or 0 }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-danger">{{ stat['absent_count'] or 0 }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-warning">{{ stat['late_count'] or 0 }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <strong>{{ "%.1f"|format(rate) }}%</strong>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Graphique de synthèse -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">Synthèse Globale</h5>
+                    {% set total_all = stats_data|sum(attribute='total_sessions') %}
+                    {% set present_all = stats_data|sum(attribute='present_count') %}
+                    {% set absent_all = stats_data|sum(attribute='absent_count') %}
+                    {% set late_all = stats_data|sum(attribute='late_count') %}
+                    {% set global_rate = (present_all / total_all * 100) if total_all > 0 else 0 %}
+                    
+                    <div class="row text-center mb-3">
+                        <div class="col-md-3">
+                            <h6>Total Séances</h6>
+                            <h4 class="text-primary">{{ total_all }}</h4>
+                        </div>
+                        <div class="col-md-3">
+                            <h6>Présents</h6>
+                            <h4 class="text-success">{{ present_all }}</h4>
+                        </div>
+                        <div class="col-md-3">
+                            <h6>Absents</h6>
+                            <h4 class="text-danger">{{ absent_all }}</h4>
+                        </div>
+                        <div class="col-md-3">
+                            <h6>Retards</h6>
+                            <h4 class="text-warning">{{ late_all }}</h4>
+                        </div>
+                    </div>
+
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar bg-success" style="width: {{ global_rate }}%">
+                            {{ "%.1f"|format(global_rate) }}% Présent
+                        </div>
+                        <div class="progress-bar bg-danger" style="width: {{ (absent_all / total_all * 100) if total_all > 0 else 0 }}%">
+                            {{ "%.1f"|format((absent_all / total_all * 100) if total_all > 0 else 0) }}% Absent
+                        </div>
+                        <div class="progress-bar bg-warning" style="width: {{ (late_all / total_all * 100) if total_all > 0 else 0 }}%">
+                            {{ "%.1f"|format((late_all / total_all * 100) if total_all > 0 else 0) }}% Retard
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> Sélectionnez une promotion pour voir les statistiques.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

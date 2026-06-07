@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="card shadow-sm mb-4 no-print">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h5 class="card-title mb-0">📋 Rapport des enrôlements par promotion</h5>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+            <a href="{{ url_for('enrollment_payments_history') }}" class="btn btn-outline-secondary">📊 Historique</a>
+          </div>
+        </div>
+        <p class="text-muted mt-2 mb-0">Sélectionnez une promotion pour afficher le rapport des enrôlements.</p>
+      </div>
+    </div>
+
+    <!-- Formulaire de sélection -->
+    <div class="card shadow-sm mb-4 no-print">
+      <div class="card-body">
+        <form method="get" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label"><strong>Promotion *</strong></label>
+            <select class="form-select" name="promotion_id" required onchange="this.form.submit()">
+              <option value="">-- Choisir une promotion --</option>
+              {% for p in promotions %}
+                <option value="{{ p.id }}" {% if p.id == selected_promotion_id %}selected{% endif %}>{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">🔍 Afficher le rapport</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Rapport -->
+    {% if enrollment_data %}
+    <div class="card shadow-sm report-card">
+      <div class="card-body">
+        <!-- En-tête ISTA -->
+        <div class="report-header text-center mb-4">
+          <div class="d-flex align-items-center justify-content-center mb-3">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo ISTA" class="report-logo">
+            <div class="ms-3">
+              <h3 class="mb-1">IST Mbanza ngungu</h3>
+              <p class="mb-0"><strong>Institut Supérieur Technique</strong></p>
+              <p class="mb-0"><small>de Mbanza Ngungu</small></p>
+            </div>
+          </div>
+          <hr class="my-3">
+          <h4 class="mb-0">RAPPORT DES ENRÔLEMENTS</h4>
+          <p class="mb-0 mt-2"><strong>Promotion:</strong> {{ promotion_name }}</p>
+        </div>
+       
+        <!-- Tableau des enrôlements -->
+        <div class="table-responsive">
+          <table class="table table-bordered report-table">
+            <thead class="table-dark">
+              <tr>
+                <th style="width: 8%;" class="text-center">N°</th>
+                <th style="width: 60%;">Nom de l'étudiant</th>
+                <th style="width: 32%;" class="text-end">Montant (CDF)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in enrollment_data %}
+              <tr>
+                <td class="text-center">{{ item.numero_ordre }}</td>
+                <td>{{ item.nom }}</td>
+                <td class="text-end">{{ "{:,.0f}".format(item.montant) }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="table-info fw-bold">
+                <td colspan="2" class="text-end"><strong>TOTAL</strong></td>
+                <td class="text-end"><strong>{{ "{:,.0f}".format(total_amount) }} CDF</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Agent percepteur et signature -->
+        <div class="row mt-5">
+          <div class="col-md-6">
+            <p class="mb-1"><strong>Agent Percepteur:</strong></p>
+            <p class="mb-0 border-top pt-2">{{ agent_percepteur_name or '—' }}</p>
+          </div>
+          <div class="col-md-6 text-end">
+            <p class="mb-1"><strong>Signature:</strong></p>
+            <p class="mb-0 border-top pt-2">_________________</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% elif selected_promotion_id %}
+    <div class="card shadow-sm">
+      <div class="card-body text-center">
+        <p class="text-muted mb-3">Aucun enrôlement trouvé pour cette promotion.</p>
+      </div>
+    </div>
+    {% else %}
+    <div class="card shadow-sm">
+      <div class="card-body text-center">
+        <p class="text-muted mb-3">Sélectionnez une promotion pour afficher le rapport des enrôlements.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.report-card { max-width: 100%; }
+.report-header { padding: 1rem 0; }
+.report-logo { height: 70px; }
+.report-table { font-size: 0.95rem; }
+.report-table th { padding: 0.75rem; }
+.report-table td { padding: 0.6rem; vertical-align: middle; }
+
+@media print {
+  @page { size: A4; margin: 10mm; }
+  .no-print, nav, .btn, footer { display: none !important; }
+  body { background: white !important; margin: 0; padding: 0; padding-top: 0 !important; }
+  main.container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  .report-card { border: none !important; box-shadow: none !important; }
+  .report-header { page-break-after: avoid; }
+  .report-logo { height: 60px !important; }
+  .report-table { font-size: 0.9rem !important; }
+  .report-table th, .report-table td { padding: 0.5rem !important; }
+  .report-table tbody tr { page-break-inside: avoid; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+        --success-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        --info-gradient: linear-gradient(135deg, #36b9cc 0%, #258391 100%);
+        --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    }
+
+    .premium-header {
+        background: var(--primary-gradient);
+        color: white;
+        border-radius: 1.25rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: var(--card-shadow);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .premium-header::after {
+        content: "";
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+    }
+
+    .stat-card {
+        border: none;
+        border-radius: 1rem;
+        transition: transform 0.3s ease;
+        box-shadow: var(--card-shadow);
+        color: white;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stat-card.bg-primary { background: var(--primary-gradient) !important; }
+    .stat-card.bg-success { background: var(--success-gradient) !important; }
+    .stat-card.bg-info { background: var(--info-gradient) !important; }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        opacity: 0.3;
+        position: absolute;
+        right: 1.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .filter-card {
+        border: none;
+        border-radius: 1rem;
+        box-shadow: var(--card-shadow);
+        background: #f8f9fc;
+        border-left: 5px solid #4e73df;
+    }
+
+    .table-card {
+        border: none;
+        border-radius: 1rem;
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+    }
+
+    .table thead {
+        background: #f8f9fc;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+        color: #4e73df;
+    }
+
+    .receipt-badge {
+        background: #eaecf4;
+        color: #4e73df;
+        font-family: 'Monaco', 'Consolas', monospace;
+        font-weight: 700;
+        padding: 0.4rem 0.8rem;
+        border-radius: 0.5rem;
+        font-size: 0.85rem;
+    }
+
+    .btn-action {
+        border-radius: 0.5rem;
+        padding: 0.4rem 1rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-action:hover {
+        transform: scale(1.05);
+    }
+
+    .search-btn {
+        border-radius: 0.75rem;
+        padding: 0.75rem;
+        background: #4e73df;
+        color: white;
+        border: none;
+    }
+
+    @media (max-width: 768px) {
+        .premium-header { padding: 1.5rem; }
+        .stat-icon { display: none; }
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header Premium -->
+    <div class="premium-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">📊 Historique des Enrôlements</h2>
+            <p class="mb-0 opacity-75">Suivi en temps réel des paiements aux examens et sessions</p>
+        </div>
+        <a href="{{ url_for('enrollment_payment') }}" class="btn btn-light btn-lg fw-bold px-4" style="border-radius: 1rem; color: #4e73df;">
+            <i class="bi bi-plus-circle me-2"></i> Nouveau Paiement
+        </a>
+    </div>
+
+    <!-- Filtres Avancés -->
+    <div class="card filter-card mb-4">
+        <div class="card-body p-4">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Promotion</label>
+                    <select class="form-select border-0 bg-white shadow-sm" name="promotion_id" onchange="this.form.submit()" style="border-radius: 0.75rem; padding: 0.75rem;">
+                        <option value="">Toutes les promotions</option>
+                        {% for promo in promotions %}
+                        <option value="{{ promo.id }}" {% if promo.id|string==selected_promotion_id %}selected{% endif %}>
+                            {{ promo.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Session / Examen</label>
+                    <select class="form-select border-0 bg-white shadow-sm" name="exam_id" onchange="this.form.submit()" style="border-radius: 0.75rem; padding: 0.75rem;">
+                        <option value="">Tous les examens</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}" {% if exam.id|string==selected_exam_id %}selected{% endif %}>
+                            [{{ exam.session_type }}] {{ exam.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-muted text-uppercase">Rechercher Étudiant</label>
+                    <input type="text" class="form-control border-0 bg-white shadow-sm" name="name" value="{{ search_name }}"
+                           placeholder="Nom de l'étudiant..." style="border-radius: 0.75rem; padding: 0.75rem;">
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="submit" class="search-btn w-100 shadow-sm">
+                        <i class="bi bi-search fs-5"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistiques Dynamiques -->
+    <div class="row mb-4 g-4">
+        <div class="col-md-4">
+            <div class="card stat-card bg-primary h-100 position-relative shadow">
+                <div class="card-body p-4">
+                    <p class="mb-1 text-white opacity-75 text-uppercase small fw-bold">Total Transactions</p>
+                    <h1 class="mb-0 fw-black text-white">{{ total_payments }}</h1>
+                    <div class="small text-white opacity-50 mt-1">Nombre de reçus générés</div>
+                    <i class="bi bi-receipt stat-icon text-white"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-success h-100 position-relative shadow">
+                <div class="card-body p-4">
+                    <p class="mb-1 text-white opacity-75 text-uppercase small fw-bold">Volume Financier</p>
+                    <h1 class="mb-0 fw-black text-white">{{ "{:,.0f}".format(total_amount) }} <small class="fs-4">CDF</small></h1>
+                    <div class="small text-white opacity-50 mt-1">Total des recettes perçues</div>
+                    <i class="bi bi-cash-coin stat-icon text-white"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card bg-info h-100 position-relative shadow">
+                <div class="card-body p-4">
+                    <p class="mb-1 text-white opacity-75 text-uppercase small fw-bold">Valeur Moyenne</p>
+                    <h1 class="mb-0 fw-black text-white">
+                        {% if total_payments > 0 %}
+                        {{ "{:,.0f}".format(total_amount / total_payments) }}
+                        {% else %}0{% endif %}
+                        <small class="fs-4">CDF</small>
+                    </h1>
+                    <div class="small text-white opacity-50 mt-1">Moyenne par enrôlement</div>
+                    <i class="bi bi-calculator stat-icon text-white"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des Résultats -->
+    <div class="card table-card shadow-lg">
+        <div class="card-body p-0">
+            {% if payments %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4 py-3">Référence Reçu</th>
+                            <th class="py-3">Date & Heure</th>
+                            <th class="py-3">Étudiant</th>
+                            <th class="py-3">Promotion</th>
+                            <th class="py-3 text-end pe-4">Montant perçu</th>
+                            <th class="text-center py-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr>
+                            <td class="ps-4">
+                                <span class="receipt-badge">{{ payment.receipt_number }}</span>
+                            </td>
+                            <td>
+                                <div class="small fw-bold">{{ payment.payment_date[:10] if payment.payment_date else payment.created_at[:10] }}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">
+                                    {{ (payment.payment_date[11:16] if payment.payment_date and payment.payment_date|length > 10 else "00:00") }}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ payment.full_name }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-primary border px-3 py-2" style="border-radius: 0.5rem;">
+                                    {{ payment.promotion_name }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="fw-bold text-success">{{ "{:,.0f}".format(payment.amount) }} {{ payment.currency }}</div>
+                            </td>
+                            <td class="text-center">
+                                <a href="{{ url_for('enrollment_receipt', receipt_number=payment.receipt_number) }}"
+                                   class="btn btn-primary btn-action btn-sm px-3 shadow-sm">
+                                    <i class="bi bi-printer-fill me-1"></i> Reçu
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="bg-light border-top-2">
+                        <tr class="fw-bold text-dark">
+                            <td colspan="4" class="ps-4 py-3 text-uppercase small">Total Général ({{ total_payments }} transactions)</td>
+                            <td class="text-end pe-4 py-3">
+                                <span class="fs-5">{{ "{:,.0f}".format(total_amount) }} CDF</span>
+                            </td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <div class="display-1 text-muted opacity-25 mb-3"><i class="bi bi-inbox"></i></div>
+                <h5 class="text-muted">Aucune donnée trouvée pour ces critères</h5>
+                <p class="text-muted small">Essayez de modifier vos filtres ou enregistrez un nouveau paiement.</p>
+                <a href="{{ url_for('enrollment_payment') }}" class="btn btn-primary btn-sm mt-3 px-4" style="border-radius: 0.5rem;">
+                    Saisir un paiement
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

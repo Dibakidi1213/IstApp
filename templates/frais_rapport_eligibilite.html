@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 bg-primary text-white shadow-lg overflow-hidden" style="border-radius: 20px;">
+                <div class="card-body p-5 position-relative">
+                    <div class="position-relative z-index-1">
+                        <h1 class="fw-bold mb-2">🎓 Éligibilité aux Examens</h1>
+                        <p class="opacity-75 mb-4">Vérification de l'état financier des étudiants pour l'accès aux épreuves.</p>
+                        
+                        <form method="GET" class="row g-3">
+                            <div class="col-md-6">
+                                <select name="fee_type_id" class="form-select form-select-lg border-0 shadow-sm" style="border-radius: 12px;" required>
+                                    <option value="">Sélectionnez les Frais Académiques...</option>
+                                    {% for type in acad_types %}
+                                    <option value="{{ type.id }}" {% if selected_type == type.id %}selected{% endif %}>
+                                        {{ type.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-white btn-lg w-100 fw-bold shadow-sm" style="border-radius: 12px; color: #4e73df;">
+                                    🚀 Analyser
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    <!-- Décoration -->
+                    <div style="position: absolute; right: -50px; top: -50px; width: 300px; height: 300px; background: rgba(255,255,255,0.1); border-radius: 50%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if eligibility_data %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm" style="border-radius: 20px;">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4">Étudiant</th>
+                                    <th>Promotion</th>
+                                    <th>Progression</th>
+                                    <th class="text-center">Décision</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in eligibility_data %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-bold">{{ row.full_name }}</div>
+                                        <div class="text-muted small">{{ row.matricule }}</div>
+                                    </td>
+                                    <td>{{ row.promotion }}</td>
+                                    <td style="width: 30%;">
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1 me-3" style="height: 8px; border-radius: 4px;">
+                                                <div class="progress-bar {% if row.percent < 33 %}bg-danger{% elif row.percent < 100 %}bg-warning{% else %}bg-success{% endif %}" 
+                                                     role="progressbar" style="width: {{ row.percent }}%"></div>
+                                            </div>
+                                            <span class="small fw-bold">{{ row.percent }}%</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if row.status == 'Éligible' %}
+                                        <span class="text-success fw-bold">
+                                            <span class="me-1">✅</span> ADMIS
+                                        </span>
+                                        {% else %}
+                                        <span class="text-danger fw-bold">
+                                            <span class="me-1">⚠️</span> NON ADMIS
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.btn-white { background-color: #fff; border-color: #fff; color: #4e73df; }
+.btn-white:hover { background-color: #f8f9fc; border-color: #f8f9fc; color: #224abe; }
+</style>
+{% endblock %}

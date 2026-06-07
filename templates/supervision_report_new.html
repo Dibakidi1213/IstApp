@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-10 offset-md-1">
+      <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+          <h3 class="mb-0">📋 Procès Verbal de Surveillance d'Examen</h3>
+        </div>
+        <div class="card-body">
+          <!-- Entête institutionnel -->
+          <div class="text-center mb-4 pb-3 border-bottom">
+            <h4 class="mb-2">{{ raison_sociale }}</h4>
+            <p class="text-muted mb-0">Institut Supérieur Technique de Mbanza ngungu</p>
+          </div>
+
+          <!-- Informations de base -->
+          <div class="alert alert-info mb-4">
+            <div class="row">
+              <div class="col-md-6">
+                <strong>Local d'Examen:</strong>
+                <p>{{ room.name }}</p>
+              </div>
+              <div class="col-md-6">
+                <strong>Date d'Examen:</strong>
+                <p>
+                  {% if exam.exam_date %}
+                    {{ exam.exam_date | date_fr_long }}
+                  {% else %}
+                    Non définie
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulaire du procès verbal -->
+          <form method="POST" class="needs-validation" novalidate>
+            
+            <!-- Sélection de l'examen -->
+            <div class="form-section mb-4">
+              <h5 class="text-primary mb-3 pb-2 border-bottom">📚 Sélection de l'Examen</h5>
+              
+              <div class="form-group mb-3">
+                <label for="exam_select" class="form-label fw-bold">Libellé d'Examen (Promotion)</label>
+                <select class="form-select form-control" id="exam_select" required>
+                  <option value="">-- Sélectionnez un examen --</option>
+                  {% for av_exam in available_exams %}
+                  <option value="{{ av_exam.id }}" {% if av_exam.id == exam.id %}selected{% endif %}>
+                    {{ av_exam.label }} ({{ av_exam.session_type }})
+                  </option>
+                  {% endfor %}
+                </select>
+                <small class="text-muted d-block mt-1">*Sélectionnez l'examen pour lequel vous remplissez ce procès verbal</small>
+              </div>
+            </div>
+
+            <!-- Informations de responsable -->
+            <div class="form-section mb-4">
+              <h5 class="text-primary mb-3 pb-2 border-bottom">👤 Responsable et Surveillants</h5>
+              
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">Chef de Salle (Surveillant Responsable)</label>
+                <div class="alert alert-secondary">
+                  <strong>{{ session.get('username', 'Inconnu') }}</strong>
+                </div>
+              </div>
+
+              <div class="form-group mb-3">
+                <label class="form-label fw-bold">👥 Autres Surveillants du Local</label>
+                {% if supervisors|length > 0 %}
+                <div class="list-group">
+                  {% for supervisor in supervisors %}
+                  <div class="list-group-item">
+                    <input type="checkbox" class="form-check-input" id="supervisor_{{ supervisor.id }}" 
+                           checked disabled>
+                    <label class="form-check-label ms-2" for="supervisor_{{ supervisor.id }}">
+                      {{ supervisor.username }}
+                    </label>
+                  </div>
+                  {% endfor %}
+                </div>
+                <small class="text-muted d-block mt-2">*Les autres surveillants seront automatiquement mentionnés et appelés à signer</small>
+                {% else %}
+                <div class="alert alert-secondary">
+                  Aucun autre surveillant affecté à ce local
+                </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Tableau par promotion -->
+            {% if promotions %}
+            <div class="form-section mb-4">
+              <h5 class="text-primary mb-3 pb-2 border-bottom">📊 Détails par Promotion</h5>
+              <p class="text-muted mb-3">Saisissez le nombre de copies d'examen récupérées pour chaque promotion</p>
+              
+              <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width: 30%;">Promotion</th>
+                      <th style="width: 25%;">Étudiants Inscrits</th>
+                      <th style="width: 25%;">Copies Récupérées</th>
+                      <th style="width: 20%;">État</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for promo in promotions %}
+                    <tr>
+                      <td class="align-middle fw-bold">{{ promo.name }}</td>
+                      <td class="align-middle text-center">
+                        <span class="badge bg-info">{{ promotion_stats[promo.id]['enrolled_count'] }}</span>
+                      </td>
+                      <td>
+                        <input type="number" 
+                               class="form-control form-control-sm" 
+                               name="retrieved_{{ promo.id }}" 
+                               value="{{ promotion_stats[promo.id]['retrieved_copies'] }}"
+                               min="0"
+                               placeholder="0"
+                               required>
+                      </td>
+                      <td class="align-middle text-center">
+                        <span class="badge bg-success">À compléter</span>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Problème signalé -->
+            <div class="form-section mb-4">
+              <h5 class="text-primary mb-3 pb-2 border-bottom">⚠️ Problème Signalé pour la Surveillance</h5>
+              
+              <div class="form-group mb-3">
+                <label for="problem_report" class="form-label fw-bold">
+                  Décrivez un problème rencontré lors de la surveillance (optionnel)
+                </label>
+                <textarea class="form-control" 
+                          id="problem_report" 
+                          name="problem_report" 
+                          rows="4"
+                          placeholder="Exemple: Étudiant créant du désordre, problème technique, irrégularité détectée, etc.">{{ report.notes if report and '[PROBLÈME SIGNALÉ]' in report.notes else '' }}</textarea>
+                <small class="text-muted d-block mt-1">*Signalez tout incident, désordre ou irrégularité observé pendant la surveillance</small>
+              </div>
+            </div>
+
+            <!-- Observations générales -->
+            <div class="form-section mb-4">
+              <h5 class="text-primary mb-3 pb-2 border-bottom">📝 Observations Générales</h5>
+              
+              <div class="form-group mb-3">
+                <label for="notes" class="form-label fw-bold">
+                  Remarques et Observations (optionnel)
+                </label>
+                <textarea class="form-control" 
+                          id="notes" 
+                          name="notes" 
+                          rows="4"
+                          placeholder="Décrivez les observations générales sur le déroulement de l'examen...">{{ report.notes if report and '[OBSERVATIONS]' in report.notes else report.notes if report else '' }}</textarea>
+                <small class="text-muted d-block mt-1">*Autres observations, remarques ou notes importantes</small>
+              </div>
+            </div>
+
+            <!-- Signatures en bas de formulaire -->
+            <div class="form-section mt-5 pt-4 border-top">
+              <h5 class="text-primary mb-3">✍️ Informations de Signature</h5>
+              <div class="alert alert-secondary">
+                <p class="mb-2"><strong>Chef de Salle:</strong> {{ session.get('username', 'Inconnu') }} (signera le document)</p>
+                {% if supervisors|length > 0 %}
+                <p class="mb-0"><strong>Autres Surveillants Présents et Appelés à Signer:</strong>
+                  {% for supervisor in supervisors %}
+                  {{ supervisor.username }}{% if not loop.last %}, {% endif %}
+                  {% endfor %}
+                </p>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="d-flex gap-2 mt-4 flex-wrap">
+              <button type="submit" class="btn btn-primary btn-lg">
+                ✓ Enregistrer le Procès Verbal
+              </button>
+              {% if report.id %}
+              <a href="{{ url_for('supervision_report_print', room_id=room.id, exam_id=exam.id) }}" 
+                 class="btn btn-info btn-lg">
+                👁️ Afficher
+              </a>
+              <a href="{{ url_for('supervision_report_export', room_id=room.id, exam_id=exam.id) }}" 
+                 class="btn btn-success btn-lg">
+                📥 Télécharger DOCX
+              </a>
+              <a href="{{ url_for('supervision_report_download_html', room_id=room.id, exam_id=exam.id) }}" 
+                 class="btn btn-warning btn-lg">
+                📄 Telecharger pdf
+              </a>
+              {% endif %}
+              <a href="{{ url_for('supervisor_dashboard') }}" class="btn btn-secondary btn-lg">
+                ← Retour au Tableau de Bord
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Informations supplémentaires -->
+      <div class="alert alert-light mt-4" role="alert">
+        <h6 class="alert-heading">📥 Options de Téléchargement</h6>
+        <ul class="mb-0 small">
+          <li><strong>Après enregistrement</strong>, vous pourrez:</li>
+          <li>📥 <strong>Télécharger en DOCX</strong> (Microsoft Word) - Format éditable</li>
+          <li>📄 <strong>Télécharger en HTML</strong> - Format web imprimable</li>
+          <li>🖨️ <strong>Imprimer directement</strong> depuis le navigateur</li>
+          <li>✍️ Les zones de signature seront à remplir manuellement après téléchargement</li>
+        </ul>
+      </div>
+
+      <!-- Informations supplémentaires -->
+      <div class="alert alert-light mt-4" role="alert">
+        <h6 class="alert-heading">📌 Instructions</h6>
+        <ul class="mb-0 small">
+          <li>Sélectionnez l'examen concerné dans la liste déroulante</li>
+          <li>Pour chaque promotion, saisissez le nombre exact de copies d'examen récupérées</li>
+          <li>Signalez tout problème ou incident dans le champ "Problème Signalé"</li>
+          <li>Ajoutez des observations générales le cas échéant</li>
+          <li>Cliquez sur "Enregistrer" pour sauvegarder votre procès verbal</li>
+          <li>Vous pourrez ensuite télécharger et imprimer le document à signer</li>
+          <li>Le chef de salle et les autres surveillants signeront le document imprimé</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .form-section {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+
+  .card-header {
+    padding: 1.5rem;
+    border-bottom: 2px solid rgba(0,0,0,.125);
+  }
+
+  .form-label {
+    color: #333;
+    margin-bottom: 10px;
+  }
+
+  .input-group-text {
+    background-color: #e9ecef;
+    border-color: #dee2e6;
+  }
+
+  .alert-secondary {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+  }
+
+  .list-group-item {
+    border: 1px solid #dee2e6;
+    padding: 10px 15px;
+  }
+
+  .table-hover tbody tr:hover {
+    background-color: #f5f5f5;
+  }
+
+  @media (max-width: 768px) {
+    .col-md-10.offset-md-1 {
+      padding: 0 10px;
+    }
+
+    .btn-lg {
+      font-size: 0.9rem;
+      padding: 0.5rem 0.75rem;
+    }
+  }
+</style>
+{% endblock %}

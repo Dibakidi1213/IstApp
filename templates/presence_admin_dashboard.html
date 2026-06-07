@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+  .admin-stat-card {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 1rem;
+    border-left: 4px solid;
+  }
+  
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  
+  .stat-label {
+    font-size: 0.9rem;
+    color: #6c757d;
+    font-weight: 600;
+  }
+  
+  .stat-card-primary {
+    border-left-color: #0d6efd;
+  }
+  
+  .stat-card-success {
+    border-left-color: #198754;
+  }
+  
+  .stat-card-info {
+    border-left-color: #0dcaf0;
+  }
+  
+  .stat-card-warning {
+    border-left-color: #ffc107;
+  }
+  
+  .stat-card-danger {
+    border-left-color: #dc3545;
+  }
+</style>
+
+<div class="container-fluid">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h1 class="mb-2">📊 Gestion de Présence - Admin</h1>
+      <p class="text-muted">Dashboard administrateur avec accès complet à toutes les présences et horaires</p>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="admin-stat-card stat-card-primary">
+        <div class="stat-value">{{ total_subjects }}</div>
+        <div class="stat-label">👥 Matières</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="admin-stat-card stat-card-success">
+        <div class="stat-value">{{ total_schedules }}</div>
+        <div class="stat-label">📅 Horaires de Cours</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="admin-stat-card stat-card-info">
+        <div class="stat-value">{{ total_attendance }}</div>
+        <div class="stat-label">📝 Présences Enregistrées</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="admin-stat-card stat-card-warning">
+        <div class="stat-value">{{ recent_attendance }}</div>
+        <div class="stat-label">⏰ Derniers 7 jours</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Taux de présence (30 jours) -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">📈 Taux de Présence - Dernier Mois</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-8">
+              <div class="progress" style="height: 30px;">
+                <div class="progress-bar bg-success" role="progressbar" 
+                     style="width: {{ attendance_rate }}%;" 
+                     aria-valuenow="{{ attendance_rate }}" aria-valuemin="0" aria-valuemax="100">
+                  {{ attendance_rate }}%
+                </div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <p class="mb-0">
+                <strong>{{ present_count }}</strong> présent(s) sur 
+                <strong>{{ total_count }}</strong> enregistrements
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top 5 cours -->
+  {% if top_courses %}
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <div class="card">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">🎯 Top 5 Cours avec le Plus de Présences</h5>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="table-light">
+                <tr>
+                  <th>📚 Matière</th>
+                  <th>👥 Promotion</th>
+                  <th>📊 Enregistrements</th>
+                  <th>⚙️ Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for course in top_courses %}
+                <tr>
+                  <td><strong>{{ course.subject_name }}</strong></td>
+                  <td>{{ course.promotion_name }}</td>
+                  <td>
+                    <span class="badge bg-primary">{{ course.attendance_count }}</span>
+                  </td>
+                  <td>
+                    <a href="{{ url_for('presence.admin_all_attendance_report') }}?subject_id=" 
+                       class="btn btn-sm btn-outline-primary">
+                      Voir détails
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Actions Rapides -->
+  <div class="row">
+    <div class="col-md-12">
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">⚡ Actions Rapides</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-3">
+              <a href="{{ url_for('presence.admin_list_subjects') }}" class="btn btn-outline-primary w-100 mb-2">
+                <strong>📚</strong> Gérer Matières
+              </a>
+            </div>
+            <div class="col-md-3">
+              <a href="{{ url_for('presence.admin_list_schedules') }}" class="btn btn-outline-success w-100 mb-2">
+                <strong>📅</strong> Gérer Horaires
+              </a>
+            </div>
+            <div class="col-md-3">
+              <a href="{{ url_for('presence.admin_all_attendance_report') }}" class="btn btn-outline-info w-100 mb-2">
+                <strong>📊</strong> Rapports
+              </a>
+            </div>
+            <div class="col-md-3">
+              <a href="{{ url_for('presence.assign_supervisors') }}" class="btn btn-outline-warning w-100 mb-2">
+                <strong>🔗</strong> Superviseurs
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

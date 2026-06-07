@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Présence Locaux - Chef de Section{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Présence de Local et Statistiques</h4>
+        <span class="badge bg-primary">Section: {{ current_section.section_name }}</span>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">
+            <strong>Statistiques de présences par date d'examen et promotion</strong>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Date d'examen</th>
+                            <th>Local</th>
+                            <th>Promotion</th>
+                            <th>Examen</th>
+                            <th class="text-center">Total</th>
+                            <th class="text-center">Présents</th>
+                            <th class="text-center">Absents</th>
+                            <th class="text-center">Taux de présence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set ns = namespace(has_rows=false) %}
+                        {% for date_group in attendance_stats %}
+                            {% for record in date_group.records %}
+                                {% set ns.has_rows = true %}
+                                <tr>
+                                    <td>{{ date_group.exam_date }}</td>
+                                    <td>{{ record.room_name }}</td>
+                                    <td>{{ record.promotion_name }}</td>
+                                    <td>{{ record.exam_label }}</td>
+                                    <td class="text-center">{{ record.total_students }}</td>
+                                    <td class="text-center text-success fw-bold">{{ record.present_count }}</td>
+                                    <td class="text-center text-danger fw-bold">{{ record.absent_count }}</td>
+                                    <td class="text-center">
+                                        {% if record.total_students > 0 %}
+                                            {{ ((record.present_count / record.total_students) * 100) | round(1) }}%
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+
+                        {% if not ns.has_rows %}
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    Aucune statistique de présence disponible pour cette section.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

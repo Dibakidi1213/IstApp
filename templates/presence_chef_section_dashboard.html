@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de Bord Présence - Chef de Section{% endblock %}
+
+{% block content %}
+<style>
+  .presence-card {
+    border-left: 5px solid;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.2s;
+  }
+  
+  .presence-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+  }
+  
+  .presence-card.present {
+    border-left-color: #198754;
+    background: linear-gradient(135deg, #d4edda 0%, #fff 100%);
+  }
+  
+  .presence-card.absent {
+    border-left-color: #dc3545;
+    background: linear-gradient(135deg, #f8d7da 0%, #fff 100%);
+  }
+  
+  .presence-card.late {
+    border-left-color: #ffc107;
+    background: linear-gradient(135deg, #fff3cd 0%, #fff 100%);
+  }
+  
+  .card-stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+  }
+  
+  .filter-section {
+    background: #f8f9fa;
+    padding: 2rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    border-left: 4px solid #0d6efd;
+  }
+  
+  .stat-row {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #e9ecef;
+  }
+  
+  .stat-row:last-child {
+    border-bottom: none;
+  }
+  
+  .chart-container {
+    position: relative;
+    height: 300px;
+    margin: 2rem 0;
+  }
+</style>
+
+<div class="container-fluid mt-4">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h1 class="mb-2">📊 Tableau de Bord Présence</h1>
+      <p class="text-muted">Chef de Section - Suivi des présences par promotion</p>
+      <hr>
+    </div>
+  </div>
+
+  <!-- Statistiques Globales de la Section -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="card presence-card">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Total Séances</h6>
+          <div class="card-stat-value">{{ global_stats.total_sessions }}</div>
+          <small class="text-muted">Enregistrées</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card presence-card present">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Présences</h6>
+          <div class="card-stat-value text-success">{{ global_stats.present_count }}</div>
+          <small class="text-muted">{{ '%.1f'|format((global_stats.present_count / global_stats.total_sessions * 100) if global_stats.total_sessions > 0 else 0) }}%</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card presence-card absent">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Absences</h6>
+          <div class="card-stat-value text-danger">{{ global_stats.absent_count }}</div>
+          <small class="text-muted">{{ '%.1f'|format((global_stats.absent_count / global_stats.total_sessions * 100) if global_stats.total_sessions > 0 else 0) }}%</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card presence-card late">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Retards</h6>
+          <div class="card-stat-value text-warning">{{ global_stats.late_count }}</div>
+          <small class="text-muted">{{ '%.1f'|format((global_stats.late_count / global_stats.total_sessions * 100) if global_stats.total_sessions > 0 else 0) }}%</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="filter-section">
+    <h5 class="mb-3">🔍 Filtrer les Données</h5>
+    <form method="GET" class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label"><strong>Promotion</strong></label>
+        <select name="promotion" class="form-select" onchange="this.form.submit()">
+          <option value="">-- Sélectionner une promotion --</option>
+          {% for promo in promotions_list %}
+          <option value="{{ promo.id }}" {% if promo.id|string == selected_promotion %}selected{% endif %}>
+            {{ promo.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if selected_promotion %}
+      <div class="col-md-3">
+        <label class="form-label"><strong>Vue</strong></label>
+        <select name="view" class="form-select" onchange="this.form.submit()">
+          <option value="overview" {% if view_type == 'overview' %}selected{% endif %}>📅 Vue Globale (par jour)</option>
+          <option value="by_subject" {% if view_type == 'by_subject' %}selected{% endif %}>📚 Par Matière</option>
+          <option value="by_student" {% if view_type == 'by_student' %}selected{% endif %}>👤 Par Étudiant</option>
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="col-md-3">
+        <label class="form-label"><strong>Du</strong></label>
+        <input type="date" name="start_date" class="form-control" value="{{ start_date }}">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label"><strong>Au</strong></label>
+        <input type="date" name="end_date" class="form-control" value="{{ end_date }}">
+      </div>
+
+      <div class="col-md-12">
+        <button type="submit" class="btn btn-primary">
+          🔍 Appliquer Filtres
+        </button>
+        <a href="{{ url_for('presence.chef_section_presence_dashboard') }}" class="btn btn-secondary">
+          ↺ Réinitialiser
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Résultats Détaillés -->
+  {% if selected_promotion %}
+  <div class="row">
+    <div class="col-md-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">
+            {% if view_type == 'by_subject' %}
+              📚 Présence par Matière
+            {% elif view_type == 'by_student' %}
+              👤 Présence par Étudiant
+            {% else %}
+              📅 Présence par Date
+            {% endif %}
+          </h5>
+        </div>
+        
+        <div class="card-body">
+          {% if detailed_stats %}
+            <div class="table-responsive">
+              <table class="table table-hover table-striped">
+                <thead class="table-light">
+                  <tr>
+                    {% if view_type == 'by_subject' %}
+                      <th>Matière</th>
+                    {% elif view_type == 'by_student' %}
+                      <th>Matricule</th>
+                      <th>Nom & Prénom</th>
+                    {% else %}
+                      <th>Date</th>
+                    {% endif %}
+                    <th class="text-center">Total</th>
+                    <th class="text-center">Présents</th>
+                    <th class="text-center">Absents</th>
+                    <th class="text-center">Retards</th>
+                    <th class="text-center">Taux Présence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for stat in detailed_stats %}
+                  <tr>
+                    {% if view_type == 'by_subject' %}
+                      <td>
+                        <strong>{{ stat.subject_name }}</strong>
+                      </td>
+                    {% elif view_type == 'by_student' %}
+                      <td>{{ stat.matricule }}</td>
+                      <td><strong>{{ stat.full_name }}</strong></td>
+                    {% else %}
+                      <td>{{ stat.attendance_date }}</td>
+                    {% endif %}
+                    <td class="text-center">
+                      <span class="badge bg-secondary">{{ stat.total_sessions }}</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge bg-success">{{ stat.present_count }}</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge bg-danger">{{ stat.absent_count }}</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge bg-warning">{{ stat.late_count }}</span>
+                    </td>
+                    <td class="text-center">
+                      {% set rate = (stat.present_count / stat.total_sessions * 100) if stat.total_sessions > 0 else 0 %}
+                      <span class="badge {% if rate >= 80 %}bg-success{% elif rate >= 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                        {{ '%.1f'|format(rate) }}%
+                      </span>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="alert alert-info" role="alert">
+              <strong>ℹ️ Aucune donnée disponible</strong>
+              <p>Aucune présence enregistrée pour cette promotion avec les filtres sélectionnés.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Actions -->
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <a href="{{ url_for('presence.list_schedules') }}" class="btn btn-outline-primary">
+        📅 Gérer Horaires
+      </a>
+      <a href="{{ url_for('presence.list_subjects') }}" class="btn btn-outline-secondary">
+        📚 Gérer Matières
+      </a>
+      <a href="{{ url_for('presence.assign_supervisors') }}" class="btn btn-outline-info">
+        👮 Assigner Superviseurs
+      </a>
+      <a href="{{ url_for('home') }}" class="btn btn-outline-secondary">
+        ← Retour au Dashboard
+      </a>
+    </div>
+  </div>
+  
+  {% else %}
+  <div class="alert alert-info" role="alert">
+    <h4 class="alert-heading">📊 Bienvenue au Tableau de Bord Présence</h4>
+    <p>Sélectionnez une promotion dans le filtre ci-dessus pour consulter les statistiques de présence détaillées.</p>
+    <hr>
+    <p class="mb-0">
+      Vous pouvez visualiser:
+      <ul class="mt-2">
+        <li>Les présences par date</li>
+        <li>Les présences par matière</li>
+        <li>Les présences par étudiant</li>
+      </ul>
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

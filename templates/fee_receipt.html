@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row justify-content-center no-print">
+  <div class="col-md-8">
+    <div class="text-center mb-4 d-flex justify-content-center gap-2 flex-wrap">
+      <button class="btn btn-primary shadow-sm" onclick="window.print()">🖨️ Imprimer le reçu</button>
+      <a href="{{ url_for('frais.paiement_form') }}" class="btn btn-outline-success">💳 Nouveau paiement</a>
+      <a href="{{ url_for('home') }}" class="btn btn-outline-secondary">🏠 Accueil</a>
+    </div>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-11 col-sm-10 col-md-6 col-lg-5">
+    <div class="shadow-sm mb-4 receipt-print-area" id="receipt">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="receipt-watermark" aria-hidden="true">
+
+      <div class="card h-100 receipt-card">
+
+        <!-- EN-TÊTE -->
+        <div class="card-header bg-light text-center receipt-header">
+          <div class="d-flex align-items-center justify-content-center receipt-header-inner">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo IST" class="receipt-logo">
+            <div class="ms-3 text-start">
+              <h5 class="mb-0 fw-bold receipt-title">IST Mbanza ngungu</h5>
+              <p class="mb-0 receipt-sub"><strong>Institut Supérieur Technique</strong></p>
+              <p class="mb-0 receipt-place">de Mbanza Ngungu</p>
+            </div>
+          </div>
+          <hr class="receipt-hr">
+          <h4 class="receipt-heading">REÇU DE PAIEMENT DES FRAIS</h4>
+        </div>
+
+        <!-- CORPS -->
+        <div class="card-body receipt-body">
+
+          <!-- N° reçu + date -->
+          <div class="row receipt-row">
+            <div class="col-12 text-end">
+              {% if payment.receipt_number %}
+              <p class="receipt-line"><strong>N° Reçu :</strong>
+                <span class="badge bg-success">{{ payment.receipt_number }}</span>
+              </p>
+              {% endif %}
+              <p class="receipt-line receipt-muted">Date :
+                {{ payment.payment_date[:10] if payment.payment_date else payment.payment_date_fallback or '—' }}
+              </p>
+            </div>
+          </div>
+
+          <hr class="receipt-hr">
+
+          <!-- Infos étudiant + frais -->
+          <div class="row receipt-row">
+            <div class="col-6">
+              <p class="receipt-line"><strong>Nom :</strong> {{ payment.full_name }}</p>
+              <p class="receipt-line"><strong>Promotion :</strong> {{ payment.promotion_name }}</p>
+            </div>
+            <div class="col-6">
+              <p class="receipt-line"><strong>Type de frais :</strong> {{ payment.fee_type_name }}</p>
+              <p class="receipt-line"><strong>Tranche :</strong> {% if payment.installment_number == 0 %}Totalité{% else %}T{{ payment.installment_number }}{% endif %}</p>
+            </div>
+          </div>
+
+          <hr class="receipt-hr">
+
+          <!-- Montant -->
+          <div class="row receipt-row">
+            <div class="col-12 text-center">
+              <p class="receipt-line mb-1"><strong>Montant versé :</strong></p>
+              <p class="h5 fw-bold text-success mb-1">
+                {{ "{:,.2f}".format(payment.amount_paid) }} {{ payment.currency }}
+              </p>
+              {% if payment.notes %}
+              <p class="receipt-line receipt-muted mt-1"><em>Note : {{ payment.notes }}</em></p>
+              {% endif %}
+              
+              <!-- QR Code de vérification -->
+              <div class="mt-2 mb-1">
+                {% if qr_code %}
+                <img src="data:image/png;base64,{{ qr_code }}" alt="QR Code" width="100" height="100" style="border: 1px solid #ddd; padding: 2px; border-radius: 4px;">
+                {% else %}
+                <img id="qr-code-img" src="" alt="QR Code" width="90" height="90" style="border: 1px solid #ddd; padding: 2px; border-radius: 4px;">
+                {% endif %}
+                <div class="small text-muted mt-1" style="font-size: 0.6rem;">Scanner pour vérifier</div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="receipt-hr">
+
+          <!-- Signatures -->
+          <div class="row receipt-row receipt-sig">
+            <div class="col-6 text-center">
+              <p class="receipt-line"><strong>Reçu par :</strong></p>
+              <p class="receipt-sig-line">{{ payment.agent_username or '—' }}</p>
+            </div>
+            <div class="col-6 text-center">
+              <p class="receipt-line"><strong>Signature :</strong></p>
+              <p class="receipt-sig-line">_________________</p>
+            </div>
+          </div>
+
+        </div><!-- /card-body -->
+
+        <div class="card-footer bg-light text-center receipt-footer">
+          <small class="text-muted">IST_ÉLISTUD EXAM &copy; {{ payment.payment_date[:4] if payment.payment_date else '2025' }}</small>
+        </div>
+
+      </div><!-- /card -->
+    </div><!-- /receipt-print-area -->
+  </div>
+</div>
+
+<style>
+/* ---- Styles reçu frais (identique au reçu d'enrôlement) ---- */
+.receipt-print-area { max-width: 320px; margin: 0 auto; position: relative; }
+.receipt-print-area .receipt-card { line-height: 1.4; position: relative; z-index: 1; background: rgba(255,255,255,0.96); }
+.receipt-print-area .receipt-header { padding: 0.35rem 0.5rem !important; border-bottom: 2px solid #198754 !important; }
+.receipt-print-area .receipt-header-inner { margin-bottom: 0.2rem !important; }
+.receipt-print-area .receipt-logo { height: 38px !important; margin-right: 8px !important; }
+.receipt-print-area .receipt-title { font-size: 0.95rem !important; margin: 0 0 0.1rem 0 !important; }
+.receipt-print-area .receipt-sub { font-size: 0.65rem !important; margin: 0 !important; }
+.receipt-print-area .receipt-place { font-size: 0.6rem !important; }
+.receipt-print-area .receipt-hr { margin: 0.25rem 0 !important; }
+.receipt-print-area .receipt-heading { font-size: 0.85rem !important; margin: 0 !important; }
+.receipt-print-area .receipt-body { padding: 0.4rem 0.5rem !important; font-size: 0.8rem !important; }
+.receipt-print-area .receipt-row { margin-bottom: 0.4rem !important; }
+.receipt-print-area .receipt-line { margin: 0 0 0.3rem 0 !important; font-size: 0.75rem !important; line-height: 1.5; }
+.receipt-print-area .receipt-muted { font-size: 0.7rem !important; }
+.receipt-print-area .receipt-sig { margin-top: 0.2rem !important; }
+.receipt-print-area .receipt-sig-line { margin: 0.15rem 0 0 !important; padding-top: 0.15rem !important; border-top: 1px solid #dee2e6 !important; font-size: 0.7rem !important; }
+.receipt-print-area .receipt-footer { padding: 0.25rem 0.5rem !important; font-size: 0.6rem !important; }
+
+/* Filigrane */
+.receipt-watermark {
+  position: absolute; left: 50%; top: 48%;
+  transform: translate(-50%, -50%);
+  width: 70%; max-width: 420px;
+  opacity: 0.06; filter: grayscale(100%);
+  z-index: 0; pointer-events: none;
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .no-print, nav, .btn, footer { display: none !important; }
+  body { background: white !important; margin: 0; padding: 0; padding-top: 0 !important; }
+  main.container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  .receipt-watermark { opacity: 0.04; }
+  .receipt-print-area { max-width: 280px !important; margin: 0 auto !important; }
+  .receipt-print-area .card { border: 1px solid #000 !important; box-shadow: none !important; }
+  .receipt-print-area .receipt-header { border-bottom: 1px solid #000 !important; }
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    {% if not qr_code %}
+    var payment_data = {{ payment|tojson|safe }};
+    var montant = "{{ '{:,.2f}'.format(payment.amount_paid) }} {{ payment.currency }}";
+    var recu = "{{ payment.receipt_number or payment.id }}";
+    
+    var qrData = "";
+    if (payment_data.qr_code_data) {
+        qrData = payment_data.qr_code_data;
+    } else {
+        // Fallback pour les anciens reçus sans qr_code_data
+        var photo_path = "{{ payment.student_photo or '' }}";
+        var photo_url = photo_path ? window.location.origin + "/static/" + photo_path : "Non disponible";
+        
+        qrData = "RECU: " + recu + "\n" +
+                 "ETUDIANT: " + payment_data.full_name + " (" + payment_data.matricule + ")\n" +
+                 "PROMO: " + payment_data.promotion_name + "\n" +
+                 "FRAIS: " + payment_data.fee_type_name + "\n" +
+                 "MONTANT: " + montant + "\n" +
+                 "PHOTO: " + photo_url;
+    }
+                 
+    var qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + encodeURIComponent(qrData);
+    var qrImg = document.getElementById("qr-code-img");
+    if (qrImg) qrImg.src = qrUrl;
+    {% endif %}
+});
+</script>
+
+{% endblock %}

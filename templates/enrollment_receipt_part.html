@@ -1,0 +1,62 @@
+<div class="card h-100 receipt-card">
+  <div class="card-header bg-light text-center receipt-header">
+    <div class="d-flex align-items-center justify-content-center receipt-header-inner">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo ISTA" class="receipt-logo">
+      <div class="ms-3 text-start">
+        <h5 class="mb-0 fw-bold">IST Mbanza ngungu</h5>
+        <p class="mb-0 small"><strong>Institut Supérieur Technique</strong></p>
+        <p class="mb-0 x-small">de Mbanza Ngungu</p>
+      </div>
+    </div>
+    <hr class="receipt-hr">
+    <h4 class="receipt-heading">REÇU DE PAIEMENT D'ENRÔLEMENT</h4>
+  </div>
+
+  <div class="card-body receipt-body">
+    <div class="row receipt-row">
+      <div class="col-12 text-end">
+        <p class="receipt-line"><strong>N° Reçu:</strong> <span class="badge bg-primary">{{ payment.receipt_number }}</span></p>
+        <p class="receipt-line receipt-muted">Date: {{ payment.payment_date[:10] if payment.payment_date else payment.created_at[:10] }}</p>
+      </div>
+    </div>
+    <hr class="receipt-hr">
+    <div class="row receipt-row">
+      <div class="col-6">
+        <p class="receipt-line"><strong>Nom:</strong> {{ payment.full_name }}</p>
+        <p class="receipt-line"><strong>Promotion:</strong> {{ payment.promotion_name }}</p>
+      </div>
+      <div class="col-6">
+        <p class="receipt-line"><strong>Session:</strong> {{ payment.exam_label }}</p>
+        <p class="receipt-line"><strong>Vacation:</strong> {{ payment.session_type or 'N/A' }}</p>
+        <p class="receipt-line"><strong>Montant:</strong> <span class="text-success fw-bold">{{ "{:,.0f}".format(payment.amount) }} {{ payment.currency }}</span></p>
+
+      </div>
+    </div>
+    <hr class="receipt-hr">
+    <div class="row receipt-row">
+      <div class="col-12 text-center">
+        <p class="receipt-line"><strong>QR vérification:</strong></p>
+        {% if qr_code %}
+        <img src="data:image/png;base64,{{ qr_code }}" alt="QR Code" class="receipt-qr">
+        {% else %}
+        <span class="text-muted">—</span>
+        {% endif %}
+      </div>
+    </div>
+    <hr class="receipt-hr">
+    <div class="row receipt-row receipt-sig">
+      <div class="col-6 text-center">
+        <p class="receipt-line"><strong>Reçu par:</strong></p>
+        <p class="receipt-sig-line">{{ agent_percepteur_name or payment.received_by_name or '—' }}</p>
+      </div>
+      <div class="col-6 text-center">
+        <p class="receipt-line"><strong>Signature:</strong></p>
+        <p class="receipt-sig-line">_________________</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-footer bg-light text-center receipt-footer">
+    <small class="text-muted">IST_ÉLISTUD EXAM &copy; {{ payment.payment_date[:4] if payment.payment_date else '2025' }}</small>
+  </div>
+</div>

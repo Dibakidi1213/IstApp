@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="print-header" style="display:none;">
+  <div class="d-flex align-items-center justify-content-center mb-3">
+    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" style="height: 60px; margin-right: 15px;">
+    <div class="text-center">
+      <h4 class="mb-0">IST Mbanza ngungu</h4>
+      <p class="mb-0"><strong>Liste de présence des Étudiants - {{ room_name }}</strong></p>
+      <p class="mb-0"><small>Examen: {{ exam['label'] or 'Présence' }} | Session: {{ exam['session_type'] or 'Non définie' }}</small></p>
+      <p class="mb-0"><small><strong>Période des examens:</strong>
+        {% if active_period and active_period.get('start_date') and active_period.get('end_date') %}
+          {{ active_period['start_date'] }} au {{ active_period['end_date'] }}
+        {% else %}
+          Non définie
+        {% endif %}
+      </small></p>
+    </div>
+  </div>
+</div>
+
+<div class="mb-3">
+  <div class="d-flex justify-content-between align-items-center">
+    <div>
+      <h5>Liste de présence des Étudiants - {{ room_name }}</h5>
+      <p class="text-muted mb-0">
+        <strong>Examen:</strong> {{ exam['label'] or 'Présence' }} |
+        <strong>Session:</strong>
+        {% if exam['session_type'] in ['Matin', 'Jour'] %}
+          <span class="badge bg-info text-dark">Jour</span>
+        {% elif exam['session_type'] in ['Après-midi', 'Apres-midi', 'Soir'] %}
+          <span class="badge bg-warning text-dark">Soir</span>
+        {% else %}
+          {{ exam['session_type'] or 'Non définie' }}
+        {% endif %}
+        |
+        <strong>Période des examens:</strong>
+        {% if active_period and active_period.get('start_date') and active_period.get('end_date') %}
+          <span class="badge bg-success">{{ active_period['start_date'] }} au {{ active_period['end_date'] }}</span>
+          {% if active_period.get('label') %}<small class="text-muted">({{ active_period['label'] }})</small>{% endif %}
+        {% else %}
+          Non définie
+        {% endif %}
+      </p>
+    </div>
+    <button class="btn btn-outline-secondary" onclick="window.print()">Imprimer</button>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <div class="alert alert-info mb-0">
+      <strong>Période configurée:</strong>
+      {% if active_period and active_period.get('start_date') and active_period.get('end_date') %}
+        {{ active_period['start_date'] }} au {{ active_period['end_date'] }}
+        {% if active_period.get('label') %}<br><small>{{ active_period['label'] }}</small>{% endif %}
+      {% else %}
+        Non définie
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-bordered table-sm" style="font-size:12px; line-height:1.2; border:2px solid #000;">
+    <thead class="table-light" style="background-color:#f0f0f0;">
+      <tr>
+        <th rowspan="2" style="vertical-align:middle; text-align:center; padding:6px; border:2px solid #000; font-weight:bold;">Place</th>
+        <th rowspan="2" style="vertical-align:middle; text-align:center; padding:6px; border:2px solid #000; font-weight:bold;">Nom</th>
+        <th rowspan="2" style="vertical-align:middle; text-align:center; padding:6px; border:2px solid #000; font-weight:bold;">Promotion</th>
+        <th colspan="{{ dates|length }}" style="text-align:center; padding:6px; border:2px solid #000; font-weight:bold;">Dates de passage des examens</th>
+      </tr>
+      <tr>
+        {% if dates_full %}
+          {% for date_info in dates_full %}
+          <th style="text-align:center; min-width:60px; padding:6px; border:1px solid #000; font-weight:bold;">{{ date_info['day_only'] }}</th>
+          {% endfor %}
+        {% else %}
+          {% for date in dates %}
+          <th style="text-align:center; min-width:60px; padding:6px; border:1px solid #000; font-weight:bold;">{{ date }}</th>
+          {% endfor %}
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr style="line-height:1.3;">
+        <td style="text-align:center; padding:6px; border:1px solid #000; font-weight:bold;">{{ r['seat_number'] }}</td>
+        <td style="padding:6px; border:1px solid #000;">{{ r['full_name'] }}</td>
+        <td style="padding:6px; border:1px solid #000;">{{ r['promotion_name'] }}</td>
+        {% if dates_full %}
+          {% for date_info in dates_full %}
+          <td style="text-align:center; min-width:60px; height:35px; padding:6px; border:1px solid #000;">
+            {% set status = presence_data.get(r['assignment_id'], {}).get(date_info['full'], '') %}
+            {% if status == 'present' %}P{% elif status == 'absent' %}A{% else %}&nbsp;{% endif %}
+          </td>
+          {% endfor %}
+        {% else %}
+          {% for date in dates %}
+          <td style="text-align:center; min-width:60px; height:35px; padding:6px; border:1px solid #000;">
+            {% set status = presence_data.get(r['assignment_id'], {}).get(date, '') %}
+            {% if status == 'present' %}P{% elif status == 'absent' %}A{% else %}&nbsp;{% endif %}
+          </td>
+          {% endfor %}
+        {% endif %}
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="{{ 3 + dates|length }}" class="text-center text-muted" style="border:1px solid #000; padding:10px;">
+          Aucun étudiant affecté à ce local.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<style>
+@media print {
+  nav, .btn, .card, .alert, footer { display: none !important; }
+  body {
+    background: white;
+    margin: 0;
+    padding: 10mm;
+  }
+  table {
+    page-break-inside: auto;
+    width: 100%;
+    border-collapse: collapse;
+    border: 2px solid #000 !important;
+    font-size: 11px;
+    margin: 0 auto;
+  }
+  table th, table td {
+    border: 2px solid #000 !important;
+    padding: 6px !important;
+    text-align: center;
+    vertical-align: middle;
+  }
+  table thead th {
+    background-color: #f0f0f0 !important;
+    font-weight: bold;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  .print-header {
+    display: block !important;
+    margin-bottom: 15px;
+  }
+  .d-flex.justify-content-between {
+    display: none !important;
+  }
+  .print-footer {
+    display: block !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 10px;
+    color: #666;
+    padding: 10px;
+  }
+}
+</style>
+<div class="print-footer" style="display:none;">
+  <small>&copy; 2025 IST_ÉLISTUD EXAM - Version 1.1</small>
+</div>
+{% endblock %}

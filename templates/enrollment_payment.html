@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --success-gradient: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+  }
+
+  .payment-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1.25rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    height: 100%;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.5rem;
+    border: none;
+    text-align: center;
+  }
+
+  .card-premium-header.success {
+    background: var(--success-gradient);
+  }
+
+  .card-premium-body {
+    padding: 2rem;
+  }
+
+  .logo-wrapper {
+    background: white;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: -50px auto 1rem;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 10;
+  }
+
+  .logo-wrapper img {
+    max-height: 70px;
+    width: auto;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-control-premium, .form-select-premium {
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #d1d3e2;
+    background-color: #f8f9fc;
+    transition: all 0.2s ease;
+  }
+
+  .form-control-premium:focus, .form-select-premium:focus {
+    background-color: white;
+    border-color: #4e73df;
+    box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.1);
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.8rem 2rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(78, 115, 223, 0.2);
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(78, 115, 223, 0.3);
+  }
+
+  .info-badge {
+    background: rgba(78, 115, 223, 0.05);
+    border-radius: 1rem;
+    padding: 1rem;
+    margin-top: 1rem;
+    border-left: 4px solid #4e73df;
+  }
+
+  .amount-display-card {
+    background: var(--success-gradient);
+    color: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    text-align: center;
+    margin-top: 1.5rem;
+    box-shadow: 0 4px 15px rgba(28, 200, 138, 0.2);
+  }
+
+  .amount-value {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .amount-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.9;
+    margin-bottom: 0.5rem;
+  }
+
+  .instruction-list {
+    padding-left: 0;
+    list-style: none;
+    margin-top: 1.5rem;
+  }
+
+  .instruction-list li {
+    padding: 0.5rem 0;
+    font-size: 0.9rem;
+    color: #5a5c69;
+    display: flex;
+    align-items: center;
+  }
+
+  .instruction-list li i {
+    color: #1cc88a;
+    margin-right: 0.75rem;
+    font-size: 1.1rem;
+  }
+
+  .history-btn {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.8rem;
+    text-decoration: none;
+    backdrop-filter: blur(5px);
+    transition: all 0.2s;
+  }
+
+  .history-btn:hover {
+    background: rgba(255,255,255,0.3);
+    color: white;
+  }
+
+  @media (max-width: 768px) {
+    .payment-container { padding-top: 1rem; }
+    .info-column { margin-bottom: 2rem; }
+    .logo-wrapper { margin-top: -30px; width: 80px; height: 80px; }
+    .logo-wrapper img { max-height: 50px; }
+  }
+</style>
+
+<div class="container payment-container">
+  <div class="row">
+    <!-- Colonne de Gauche : Infos & Logo -->
+    <div class="col-lg-5 info-column mb-4">
+      <div class="card card-premium">
+        <div class="card-premium-header">
+          <h5 class="mb-0 fw-bold">🎓 IST Mbanza ngungu</h5>
+        </div>
+        <div class="card-premium-body">
+          <div class="logo-wrapper">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo ISTA">
+          </div>
+          
+          <div class="text-center mt-3">
+            <h4 class="text-primary fw-bold">Gestion des Enrôlements</h4>
+            <p class="text-muted small">Système sécurisé d'enregistrement des paiements aux examens.</p>
+          </div>
+
+          <div class="info-badge">
+            <p class="mb-0 text-primary small">
+              <span class="me-2">ℹ️</span> <strong>Aide :</strong> Sélectionnez d'abord la promotion pour voir les étudiants et les sessions correspondantes.
+            </p>
+          </div>
+
+          <ul class="instruction-list">
+            <li><span>✅</span> Identification rapide par promotion</li>
+            <li><span>✅</span> Détection automatique du tarif</li>
+            <li><span>✅</span> Génération de reçu infalsifiable</li>
+            <li><span>✅</span> Archivage en temps réel</li>
+          </ul>
+
+          <div class="alert alert-warning mt-4 p-3 border-0" style="border-radius: 1rem; background-color: rgba(246, 194, 62, 0.1);">
+            <div class="d-flex">
+              <span class="me-3 fs-4">⚠️</span>
+              <p class="mb-0 small text-dark"><strong>Important :</strong> Veuillez vérifier scrupuleusement l'identité de l'étudiant sur sa carte avant de valider.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Colonne de Droite : Formulaire -->
+    <div class="col-lg-7">
+      <div class="card card-premium shadow">
+        <div class="card-premium-header success position-relative">
+          <h5 class="mb-0 fw-bold">💰 Enregistrement du Paiement</h5>
+          <a href="{{ url_for('enrollment_payments_history') }}" class="history-btn">
+            📊 Historique
+          </a>
+        </div>
+        <div class="card-premium-body">
+          <form method="post" id="payment-form" onsubmit="return confirmSubmission(event, 'Confirmez-vous le paiement de cet enrôlement ? Un reçu sera généré.')">
+            
+            <div class="mb-4">
+              <label class="form-label-premium">Promotion académique</label>
+              <select class="form-select form-select-premium" name="promotion_id" id="promotion_id" required>
+                <option value="">-- Choisir une promotion --</option>
+                {% for p in promotions %}
+                <option value="{{ p.id }}">{{ p.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12 mb-4">
+                <label class="form-label-premium">Étudiant concerné</label>
+                <select class="form-select form-select-premium" name="student_id" id="student_id" required disabled>
+                  <option value="">-- Choisir une promotion d'abord --</option>
+                </select>
+                <div id="student-help" class="small mt-2 px-2"></div>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label-premium">Session / Examen</label>
+              <select class="form-select form-select-premium" name="exam_id" id="exam_id" required disabled>
+                <option value="">-- Choisir une promotion d'abord --</option>
+              </select>
+              <div id="exam-help" class="small mt-2 px-2"></div>
+            </div>
+
+            <!-- Card de Période (cachée par défaut) -->
+            <div class="alert alert-info border-0 mb-4" id="session-period-card" style="display: none; border-radius: 1rem; background-color: rgba(54, 185, 204, 0.1);">
+              <div class="d-flex align-items-center">
+                <span class="me-2 fs-5">📅</span>
+                <div>
+                  <div class="fw-bold small text-info" id="period-label"></div>
+                  <div class="small text-dark" id="period-display"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Affichage du Montant (Premium) -->
+            <div id="amount-info" style="display: none;">
+              <div class="amount-display-card">
+                <div class="amount-label">Montant à percevoir</div>
+                <div class="amount-value"><span id="amount-display">0</span> <span id="amount-currency" style="font-size: 1.2rem;">CDF</span></div>
+              </div>
+            </div>
+
+            <div class="d-grid gap-2 mt-5">
+              <button type="submit" class="btn btn-primary btn-premium btn-lg">
+                🚀 Valider le paiement
+              </button>
+            </div>
+
+            <div class="text-center mt-3">
+              <a href="{{ url_for('enrollment_rates') }}" class="text-decoration-none text-muted small">
+                ⚙️ Configurer les tarifs d'enrôlement
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const promotionSelect = document.getElementById('promotion_id');
+    const studentSelect = document.getElementById('student_id');
+    const examSelect = document.getElementById('exam_id');
+    const studentHelp = document.getElementById('student-help');
+    const examHelp = document.getElementById('exam-help');
+    const sessionPeriodCard = document.getElementById('session-period-card');
+    const periodDisplay = document.getElementById('period-display');
+    const periodLabel = document.getElementById('period-label');
+    const amountInfo = document.getElementById('amount-info');
+    const amountDisplay = document.getElementById('amount-display');
+    const amountCurrency = document.getElementById('amount-currency');
+
+    let latestPromoRequest = 0;
+
+    function fmtDate(s) {
+      if (!s) return '';
+      var parts = s.split('-');
+      if (parts.length !== 3) return s;
+      return parts[2] + '/' + parts[1] + '/' + parts[0];
+    }
+
+    function buildStudentLabel(student) {
+      return student && student.full_name ? student.full_name : '';
+    }
+
+    function loadStudents() {
+      const promoId = promotionSelect.value;
+      const requestId = ++latestPromoRequest;
+
+      studentSelect.innerHTML = '<option value="">-- Chargement en cours... --</option>';
+      studentSelect.disabled = true;
+      examSelect.innerHTML = '<option value="">-- Chargement en cours... --</option>';
+      examSelect.disabled = true;
+      sessionPeriodCard.style.display = 'none';
+      amountInfo.style.display = 'none';
+
+      if (!promoId) {
+        studentSelect.innerHTML = '<option value="">-- Choisir une promotion d\'abord --</option>';
+        examSelect.innerHTML = '<option value="">-- Choisir une promotion d\'abord --</option>';
+        studentHelp.textContent = '';
+        examHelp.textContent = '';
+        return;
+      }
+
+      studentHelp.innerHTML = '<span class="text-muted">⏳ Chargement...</span>';
+
+      Promise.all([
+        fetch('/api/students/by-promotion/' + promoId).then(r => r.json()),
+        fetch('/api/exams_by_promotion/' + promoId).then(r => r.json())
+      ]).then(res => {
+        if (requestId !== latestPromoRequest) return;
+        
+        const students = Array.isArray(res[0]) ? res[0] : (res[0].students || []);
+        const data = res[1];
+        const examsData = data.exams || [];
+
+        // Students
+        if (students.length === 0) {
+          studentSelect.innerHTML = '<option value="">-- Aucun étudiant --</option>';
+          studentHelp.innerHTML = '<span class="text-warning">⚠️ Aucun étudiant trouvé</span>';
+        } else {
+          studentSelect.innerHTML = '<option value="">-- Sélectionner l\'étudiant --</option>';
+          students.forEach(s => {
+            let opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = buildStudentLabel(s);
+            studentSelect.appendChild(opt);
+          });
+          studentSelect.disabled = false;
+          studentHelp.innerHTML = '<span class="text-success">✅ ' + students.length + ' étudiants chargés</span>';
+        }
+
+        // Period
+        const period = data.period;
+        if (period && (period.start_date || period.end_date)) {
+          sessionPeriodCard.style.display = 'block';
+          periodDisplay.textContent = (fmtDate(period.start_date) || '?') + ' – ' + (fmtDate(period.end_date) || '?');
+          periodLabel.textContent = period.label || 'Période d\'examens';
+        }
+
+        // Exams
+        if (examsData.length === 0) {
+          examSelect.innerHTML = '<option value="">-- Aucune session --</option>';
+          examHelp.innerHTML = '<span class="text-warning">⚠️ Aucune session disponible</span>';
+        } else {
+          examSelect.innerHTML = '<option value="">-- Sélectionner la session --</option>';
+          examsData.forEach(e => {
+            let opt = document.createElement('option');
+            opt.value = e.id;
+            opt.setAttribute('data-amount', e.amount || '');
+            opt.setAttribute('data-currency', e.currency || 'CDF');
+            opt.textContent = (e.label || '') + (e.amount ? ' – ' + parseFloat(e.amount).toLocaleString() + ' ' + e.currency : '');
+            examSelect.appendChild(opt);
+          });
+          examSelect.disabled = false;
+          examHelp.innerHTML = '<span class="text-success">✅ ' + examsData.length + ' sessions trouvées</span>';
+          if(examsData.length === 1) {
+            examSelect.selectedIndex = 1;
+            updateAmount();
+          }
+        }
+      });
+    }
+
+    function updateAmount() {
+      if (examSelect.selectedIndex <= 0) {
+        amountInfo.style.display = 'none';
+        return;
+      }
+      const opt = examSelect.options[examSelect.selectedIndex];
+      const amount = opt.getAttribute('data-amount');
+      const currency = opt.getAttribute('data-currency');
+
+      if (amount) {
+        amountDisplay.textContent = parseFloat(amount).toLocaleString('fr-FR');
+        amountCurrency.textContent = currency;
+        amountInfo.style.display = 'block';
+      } else {
+        amountInfo.style.display = 'none';
+      }
+    }
+
+    promotionSelect.addEventListener('change', loadStudents);
+    examSelect.addEventListener('change', updateAmount);
+  });
+</script>
+{% endblock %}

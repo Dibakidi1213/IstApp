@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 1.5rem;
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.2);
+  }
+
+  .table-premium {
+    margin-bottom: 0;
+  }
+
+  .table-premium thead th {
+    background-color: #f8f9fc;
+    border-bottom: 2px solid #e3e6f0;
+    color: #4e73df;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1rem;
+    padding: 1rem;
+  }
+
+  .table-premium tbody td {
+    padding: 1.2rem 1rem;
+    vertical-align: middle;
+    line-height: 1.4;
+    color: #5a5c69;
+    border-bottom: 1px solid #e3e6f0;
+  }
+
+  .promo-icon-circle {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(28, 200, 138, 0.1) 0%, rgba(28, 200, 138, 0.2) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1cc88a;
+    font-size: 1.3rem;
+  }
+
+  .badge-count {
+    background-color: rgba(54, 185, 204, 0.1);
+    color: #36b9cc;
+    border: 1px solid rgba(54, 185, 204, 0.2);
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control-premium, .form-select-premium {
+    border-radius: 0.6rem;
+    border: 1px solid #d1d3e2;
+    padding: 0.6rem 1rem;
+  }
+
+  .action-btn {
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    transition: all 0.2s;
+    border: 1px solid #e3e6f0;
+    background: white;
+    text-decoration: none;
+  }
+
+  .action-btn:hover {
+    background-color: #f8f9fc;
+    border-color: #4e73df;
+    color: #4e73df !important;
+    transform: translateY(-2px);
+  }
+
+  .no-caret::after { display: none; }
+</style>
+
+<div class="container admin-page-container">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="d-sm-flex align-items-center justify-content-between">
+        <div>
+          <h1 class="h3 mb-0 text-gray-800 fw-bold">📚 Gestion des Promotions</h1>
+          <p class="text-muted mb-0">Organisez les cursus académiques et suivez les effectifs.</p>
+        </div>
+        <div class="text-end">
+          <button class="btn btn-primary btn-premium shadow-sm" type="button" data-bs-toggle="collapse" data-bs-target="#addPromotionCollapse">
+            ➕ Créer une Promotion
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulaire de création (Collapse) -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="collapse" id="addPromotionCollapse">
+        <div class="card card-premium bg-light border-dashed">
+          <div class="card-premium-body">
+            <h6 class="fw-bold text-primary mb-4">✨ Nouvelle Promotion</h6>
+            <form method="post">
+              <div class="row g-3 align-items-end">
+                <div class="col-md-5">
+                  <label class="form-label-premium">Nom de la promotion *</label>
+                  <input type="text" class="form-control form-control-premium" name="name" placeholder="Ex: L1 Génie Informatique" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label-premium">Section Académique</label>
+                  <select name="academic_section_id" class="form-select form-select-premium">
+                    <option value="">-- Aucune section --</option>
+                    {% for section in academic_sections %}
+                    <option value="{{ section.id }}">{{ section.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <button type="submit" class="btn btn-primary btn-premium w-100 shadow-sm">
+                    ✓ Enregistrer
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des promotions -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card card-premium">
+        <div class="card-premium-header">
+          <h6 class="mb-0 fw-bold">📋 Promotions Enregistrées</h6>
+          <span class="badge bg-white text-primary rounded-pill">{{ promotions|length }} Total</span>
+        </div>
+        <div class="card-body p-0">
+          {% if promotions %}
+          <div class="table-responsive">
+            <table class="table table-premium align-middle">
+              <thead>
+                <tr>
+                  <th class="ps-4">Promotion</th>
+                  <th>Section</th>
+                  <th class="text-center">Effectif Étudiants</th>
+                  <th class="text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for promo in promotions %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center">
+                      <div class="promo-icon-circle me-3">
+                        <span>📚</span>
+                      </div>
+                      <div>
+                        <a href="{{ url_for('promotion_students', promotion_id=promo.id) }}" class="fw-bold text-dark text-decoration-none">
+                          {{ promo.name }}
+                        </a>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    {% if promo.academic_section_name %}
+                    <span class="badge bg-light text-dark border px-3 py-2 fw-normal" style="border-radius: 8px;">
+                      🏢 {{ promo.academic_section_name }}
+                    </span>
+                    {% else %}
+                    <span class="text-muted italic small">Non définie</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-center">
+                    <span class="badge-count">
+                      👤 {{ promo.student_count }} Étudiant{{ 's' if promo.student_count > 1 }}
+                    </span>
+                  </td>
+                  <td class="pe-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                      <a href="{{ url_for('promotion_students', promotion_id=promo.id) }}" class="action-btn text-info" title="Voir les étudiants">
+                        👥
+                      </a>
+                      <a href="{{ url_for('edit_promotion', promotion_id=promo.id) }}" class="action-btn text-primary" title="Modifier">
+                        ✏️
+                      </a>
+                      <div class="dropdown">
+                        <button class="action-btn text-secondary dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown">
+                          ⋮
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2">
+                          {% if promo.student_count > 0 %}
+                          <li>
+                            <a class="dropdown-item text-danger rounded-2 py-2" href="{{ url_for('clear_promotion_students', promotion_id=promo.id) }}" onclick="return confirm('Voulez-vous vraiment vider cette promotion ?')">
+                              🗑️ Vider la liste
+                            </a>
+                          </li>
+                          <li><hr class="dropdown-divider"></li>
+                          {% endif %}
+                          <li>
+                            <a class="dropdown-item text-danger rounded-2 py-2 delete-promotion-btn" href="{{ url_for('delete_promotion', promotion_id=promo.id) }}" data-promotion-name="{{ promo.name }}">
+                              ❌ Supprimer la promotion
+                            </a>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="card-body text-center py-5">
+            <div class="mb-3 fs-1 opacity-25">📚</div>
+            <h5 class="text-muted fw-bold">Aucune promotion enregistrée</h5>
+            <p class="text-muted small">Utilisez le bouton ci-dessus pour ajouter votre première promotion.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var deleteButtons = document.querySelectorAll('.delete-promotion-btn');
+        deleteButtons.forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                var promotionName = this.getAttribute('data-promotion-name');
+                if (!confirm('Êtes-vous sûr de vouloir supprimer la promotion « ' + promotionName + ' » ?\n\nCette action supprimera également toutes les données liées.')) {
+                    e.preventDefault();
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

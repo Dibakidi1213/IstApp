@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+
+{% block title %}Pointage Présence Étudiants{% endblock %}
+
+{% block content %}
+<style>
+  .attendance-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+  }
+
+  .attendance-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+  }
+
+  .selection-form {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+  }
+
+  .student-row {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid #e9ecef;
+    transition: background-color 0.2s ease;
+  }
+
+  .student-row:hover {
+    background-color: #f0f3ff;
+  }
+
+  .student-name {
+    flex: 1;
+    font-weight: 500;
+    color: #2c3e50;
+  }
+
+  .student-matricule {
+    color: #6c757d;
+    font-size: 0.85rem;
+    margin-right: 1rem;
+  }
+
+  .status-buttons {
+    display: flex;
+    gap: 0.5rem;
+    min-width: 300px;
+  }
+
+  .status-btn {
+    flex: 1;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.8rem;
+    border: 2px solid #dee2e6;
+    background: white;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    text-align: center;
+  }
+
+  .status-btn:hover {
+    border-color: #667eea;
+  }
+
+  .status-btn.selected {
+    font-weight: 600;
+    color: white;
+    border-color: transparent;
+  }
+
+  .status-present {
+    background-color: #28a745;
+    color: white;
+  }
+
+  .status-present.selected {
+    background-color: #218838;
+  }
+
+  .status-absent {
+    background-color: #dc3545;
+    color: white;
+  }
+
+  .status-absent.selected {
+    background-color: #c82333;
+  }
+
+  .status-sick {
+    background-color: #ffc107;
+    color: #212529;
+  }
+
+  .status-sick.selected {
+    background-color: #e0a800;
+  }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .stat-item {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    text-align: center;
+    border-left: 4px solid;
+  }
+
+  .stat-present {
+    border-color: #28a745;
+  }
+
+  .stat-absent {
+    border-color: #dc3545;
+  }
+
+  .stat-sick {
+    border-color: #ffc107;
+  }
+
+  .stat-total {
+    border-color: #667eea;
+  }
+
+  .stat-number {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #2c3e50;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+    text-transform: uppercase;
+  }
+
+  .form-section {
+    margin-bottom: 2rem;
+  }
+
+  .form-label {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+  }
+
+  .btn-submit {
+    width: 100%;
+    padding: 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+  }
+
+  .btn-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .scroll-container {
+    max-height: 500px;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 768px) {
+    .status-buttons {
+      flex-direction: column;
+      min-width: auto;
+    }
+
+    .stats-bar {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+
+<div class="container-fluid mt-5 mb-5">
+  <!-- En-tête -->
+  <div class="attendance-header">
+    <div class="row align-items-center">
+      <div class="col">
+        <h1 class="mb-0">📋 Pointage Présence Étudiants</h1>
+        {% if schedule_info %}
+        <p class="mb-0 opacity-75 mt-2">
+          {{ schedule_info['subject_name'] }} - {{ schedule_info['promotion_name'] }}
+        </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages Flash -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="row">
+    <!-- Formulaire de sélection -->
+    <div class="col-lg-3 mb-4">
+      <div class="attendance-card">
+        <div class="card-body p-4">
+          <h5 class="card-title mb-4">Sélectionner le cours</h5>
+          
+          <form method="POST" id="selectionForm">
+            <div class="form-section">
+              <label for="schedule_id" class="form-label">Cours <span class="text-danger">*</span></label>
+              <select class="form-select" id="schedule_id" name="schedule_id" required onchange="selectSchedule()">
+                <option value="">-- Sélectionner --</option>
+                {% for schedule in my_schedules %}
+                <option value="{{ schedule['id'] }}" 
+                  {% if request.form.get('schedule_id') and request.form.get('schedule_id')|int == schedule['id'] %}selected{% endif %}>
+                  {{ schedule['promotion_name'] }}<br>
+                  {{ schedule['subject_name'] }}<br>
+                  {{ schedule['day_of_week'] }} {{ schedule['start_time'] }}
+                </option>
+                {% endfor %}
+              </select>
+              <small class="text-muted">{{ my_schedules|length }} cours disponibles</small>
+            </div>
+
+            <div class="form-section">
+              <label for="attendance_date" class="form-label">Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" id="attendance_date" name="attendance_date" 
+                value="{{ attendance_date }}" required>
+            </div>
+
+            <div class="form-section">
+              <label for="session_type" class="form-label">Séance <span class="text-danger">*</span></label>
+              <select class="form-select" id="session_type" name="session_type">
+                <option value="unique" selected>Séance Unique</option>
+                <option value="jour">Jour</option>
+                <option value="soir">Soir</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+              <i class="fas fa-search"></i> Charger les Étudiants
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Guide d'utilisation -->
+      <div class="alert alert-info">
+        <h6 class="alert-heading mb-2">💡 Guide</h6>
+        <small>
+          1. Sélectionnez votre cours<br>
+          2. Vérifiez la date<br>
+          3. Marquez le statut de chaque étudiant<br>
+          4. Cliquez "Enregistrer"
+        </small>
+      </div>
+    </div>
+
+    <!-- Liste des étudiants -->
+    <div class="col-lg-9">
+      {% if schedule_info and students %}
+      <!-- Statistiques -->
+      <div class="stats-bar" id="statsBar">
+        <div class="stat-item stat-present">
+          <div class="stat-number" id="presentCount">0</div>
+          <div class="stat-label">Présents</div>
+        </div>
+        <div class="stat-item stat-absent">
+          <div class="stat-number" id="absentCount">0</div>
+          <div class="stat-label">Absents</div>
+        </div>
+        <div class="stat-item stat-sick">
+          <div class="stat-number" id="sickCount">0</div>
+          <div class="stat-label">Malades</div>
+        </div>
+        <div class="stat-item stat-total">
+          <div class="stat-number" id="totalCount">{{ students|length }}</div>
+          <div class="stat-label">Total Étudiants</div>
+        </div>
+      </div>
+
+      <!-- Info du cours -->
+      <div class="alert alert-info mb-3">
+        <strong>📅 Date:</strong> {{ attendance_date }} | 
+        <strong>⏰ Séance:</strong> {{ request.form.get('session_type', 'unique')|title }} | 
+        <strong>👥 Étudiants:</strong> {{ students|length }}
+      </div>
+
+      <!-- Formulaire de présence -->
+      <form id="attendanceForm" method="POST" action="{{ url_for('presence.save_attendance') }}">
+        <input type="hidden" name="schedule_id" value="{{ request.form.get('schedule_id') }}">
+        <input type="hidden" name="attendance_date" value="{{ attendance_date }}">
+        <input type="hidden" name="session_type" value="{{ request.form.get('session_type', 'unique') }}">
+
+        <div class="attendance-card">
+          <div class="scroll-container">
+            {% for student in students %}
+            <div class="student-row">
+              <div class="flex-grow-1">
+                <div class="student-name">{{ student['full_name'] }}</div>
+                <div class="student-matricule">{{ student['matricule'] or 'N/A' }}</div>
+              </div>
+              <div class="status-buttons">
+                <button type="button" class="status-btn status-present" 
+                  data-student="{{ student['id'] }}" data-status="present"
+                  {% if student.get('current_status') == 'present' %}data-selected="true"{% endif %}>
+                  ✓ Présent
+                </button>
+                <button type="button" class="status-btn status-absent" 
+                  data-student="{{ student['id'] }}" data-status="absent"
+                  {% if student.get('current_status') == 'absent' %}data-selected="true"{% endif %}>
+                  ✗ Absent
+                </button>
+                <button type="button" class="status-btn status-sick" 
+                  data-student="{{ student['id'] }}" data-status="malade"
+                  {% if student.get('current_status') == 'malade' %}data-selected="true"{% endif %}>
+                  🏥 Malade
+                </button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="card-body p-3 border-top">
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                <i class="fas fa-save"></i> Enregistrer les Présences
+              </button>
+              <button type="reset" class="btn btn-secondary btn-outline" onclick="resetStatuses()">
+                Réinitialiser
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      {% else %}
+      <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> 
+        Sélectionnez un cours dans le formulaire de gauche pour afficher la liste des étudiants.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  // Gestion des boutons de statut
+  document.querySelectorAll('.status-btn').forEach(btn => {
+    if (btn.hasAttribute('data-selected')) {
+      btn.classList.add('selected');
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      
+      const studentId = btn.dataset.student;
+      const currentStatus = btn.dataset.status;
+      
+      // Désélectionner les autres pour ce student
+      document.querySelectorAll(`.status-btn[data-student="${studentId}"]`).forEach(b => {
+        b.classList.remove('selected');
+      });
+      
+      // Sélectionner le bouton cliqué
+      btn.classList.add('selected');
+      
+      // Mettre à jour les stats
+      updateStats();
+    });
+  });
+
+  function updateStats() {
+    let presentCount = 0;
+    let absentCount = 0;
+    let sickCount = 0;
+
+    document.querySelectorAll('.status-btn.selected').forEach(btn => {
+      const status = btn.dataset.status;
+      if (status === 'present') presentCount++;
+      else if (status === 'absent') absentCount++;
+      else if (status === 'malade') sickCount++;
+    });
+
+    document.getElementById('presentCount').textContent = presentCount;
+    document.getElementById('absentCount').textContent = absentCount;
+    document.getElementById('sickCount').textContent = sickCount;
+  }
+
+  function resetStatuses() {
+    document.querySelectorAll('.status-btn').forEach(btn => {
+      btn.classList.remove('selected');
+      delete btn.dataset.selected;
+    });
+    updateStats();
+  }
+
+  function selectSchedule() {
+    document.getElementById('selectionForm').submit();
+  }
+
+  // Soumission du formulaire
+  document.getElementById('attendanceForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enregistrement...';
+    
+    const attendance = [];
+    document.querySelectorAll('.status-btn.selected').forEach(btn => {
+      attendance.push({
+        student_id: btn.dataset.student,
+        status: btn.dataset.status
+      });
+    });
+    
+    if (attendance.length === 0) {
+      alert('Veuillez sélectionner au moins un statut pour continuer');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fas fa-save"></i> Enregistrer les Présences';
+      return;
+    }
+
+    try {
+      const response = await fetch('{{ url_for("presence.save_attendance") }}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          schedule_id: document.querySelector('input[name="schedule_id"]').value,
+          attendance_date: document.querySelector('input[name="attendance_date"]').value,
+          session_type: document.querySelector('select[name="session_type"]').value,
+          attendance: attendance
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        alert('✓ Présences enregistrées avec succès!');
+        document.getElementById('selectionForm').reset();
+        resetStatuses();
+        // Cacher le formulaire
+        document.querySelector('.col-lg-9').innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle"></i> Les présences ont été enregistrées. Vous pouvez sélectionner un autre cours.</div>';
+      } else {
+        alert('Erreur: ' + (data.error || 'Erreur inconnue'));
+      }
+    } catch (error) {
+      alert('Erreur réseau: ' + error.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fas fa-save"></i> Enregistrer les Présences';
+    }
+  });
+
+  // Initialiser les stats au chargement
+  updateStats();
+</script>
+{% endblock %}

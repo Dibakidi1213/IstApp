@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+  <h3>🔔 Notifications</h3>
+  <div class="card mt-3">
+    <div class="card-body">
+      {% if notifications %}
+        <ul class="list-group">
+          {% for n in notifications %}
+            <li class="list-group-item{% if not n.is_read %} list-group-item-warning{% endif %}">
+              {{ n.message }}<br><small class="text-muted">{{ n.created_at }}</small>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted">Aucune notification.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

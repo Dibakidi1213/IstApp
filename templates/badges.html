@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block content %}
+{% set is_unassigned_mode = (badge_mode == 'unassigned') %}
+<div class="print-header" style="display: none;">
+  <div class="d-flex align-items-center justify-content-center mb-3">
+    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" style="height: 60px; margin-right: 15px;">
+    <div class="text-center">
+      <h4 class="mb-0">IST Mbanza ngungu</h4>
+      <p class="mb-0"><strong>Macarons - {{ room_name }}</strong></p>
+      <p class="mb-0"><small>Session: {{ exam['label'] }} ({{ exam['session_type'] or 'Non définie' }})</small></p>
+    </div>
+  </div>
+</div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h5>🏷️ Macarons - {{ room_name }}</h5>
+    {% set session_label = 'Jour' if exam['session_type'] in ['Matin', 'Jour'] else ( 'Soir' if exam['session_type'] in ['Après-midi', 'Soir'] else (exam['session_type'] or 'Non définie') ) %}
+    <p class="text-muted mb-0">
+      <strong>Session:</strong> {{ exam['label'] }} ({{ session_label }})
+    </p>
+  </div>
+  <div class="btn-group" role="group">
+    <button class="btn btn-outline-secondary" onclick="window.print()" title="Imprimer les macarons">🖨️ Imprimer</button>
+  </div>
+</div>
+
+{% if allow_edit_student_fields and editable_students %}
+<div class="card mb-3 d-print-none">
+  <div class="card-body">
+    <h6 class="card-title mb-2">Modifier uniquement nom et sexe (promotion)</h6>
+    <p class="text-muted small mb-3">
+      Ces changements modifient seulement les informations étudiant (nom/sexe). Les autres données du badge restent inchangées.
+    </p>
+    <form method="post">
+      <input type="hidden" name="action" value="update_student_identity">
+      <input type="hidden" name="exam_id" value="{{ exam['id'] }}">
+      <input type="hidden" name="period" value="{{ selected_period or '' }}">
+      <input type="hidden" name="mode" value="{{ badge_mode or 'assigned' }}">
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle mb-3">
+          <thead class="table-light">
+            <tr>
+              <th>Matricule</th>
+              <th>Nom complet</th>
+              <th>Sexe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for st in editable_students %}
+            <tr>
+              <td>{{ st.matricule or '-' }}</td>
+              <td>
+                <input type="text" class="form-control form-control-sm" name="full_name_{{ st.id }}"
+                  value="{{ st.full_name }}" required>
+              </td>
+              <td>
+                <select class="form-select form-select-sm" name="sexe_{{ st.id }}">
+                  <option value="" {% if not st.sexe %}selected{% endif %}>-</option>
+                  <option value="M" {% if st.sexe == 'M' %}selected{% endif %}>M</option>
+                  <option value="F" {% if st.sexe == 'F' %}selected{% endif %}>F</option>
+                </select>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <button type="submit" class="btn btn-sm btn-primary">
+        Enregistrer nom + sexe
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<style>
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.badge-card {
+  background: white;
+  border-radius: 8px;
+  /* Dual border: yellow outer, blue inner */
+  border: 4px solid var(--inst-yellow);
+  outline: 2px solid var(--inst-blue);
+  padding: 10px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  text-align: center;
+}
+
+.badge-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #0d6efd;
+  margin-bottom: 6px;
+}
+
+.access-badge {
+  display: block;
+  background: transparent;
+  color: #c82333; /* rouge */
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 900;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.badge-name {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.badge-meta {
+  font-size: 13px;
+  color: #555;
+}
+
+.badge-qr {
+  text-align: center;
+  margin-top: 8px;
+}
+
+.badge-qr img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media print {
+  nav, .btn, .alert, footer { display: none !important; }
+  body { background: white; }
+  .print-header { display: block !important; }
+  .d-flex.justify-content-between { display: none !important; }
+  .print-footer { 
+    display: block !important; 
+    position: fixed; 
+    bottom: 0; 
+    left: 0; 
+    right: 0; 
+    text-align: center; 
+    font-size: 10px; 
+    color: #666; 
+    padding: 10px; 
+  }
+  
+  /* 4 badges par page A4 (2 colonnes × 2 lignes) - Taille augmentée et centré */
+  body {
+    margin: 0;
+    padding: 0;
+  }
+  
+  .badge-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 10mm 12mm; /* vertical gap, horizontal gap */
+    width: 210mm;
+    height: 297mm;
+    padding: 12mm 10mm;
+    margin: 0 auto;
+    page-break-after: always;
+    box-sizing: border-box;
+    justify-items: center;
+    align-items: center;
+  }
+  
+  .badge-card {
+    page-break-inside: avoid;
+    border: 2px solid #000;
+    padding: 8mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    box-shadow: none;
+    width: 100%;
+    height: 100%;
+    /* Ajuster la taille maximale pour un format 2x2 sur A4 */
+    max-width: calc((210mm - 2*10mm - 12mm) / 2); /* largeur disponible par colonne */
+    max-height: calc((297mm - 2*12mm - 10mm) / 2); /* hauteur disponible par ligne */
+    box-sizing: border-box;
+    margin: 0 auto;
+  }
+
+  /* Forcer un saut de page après chaque 4 badges afin d'avoir exactement 4 par A4 */
+  .badge-card:nth-child(4n) {
+    page-break-after: always;
+    break-after: page;
+  }
+  
+  .badge-header {
+    font-size: 11px;
+    margin-bottom: 4px;
+    width: 100%;
+    font-weight: bold;
+  }
+
+  .access-badge {
+    display: block;
+    background: transparent;
+    color: #c82333; /* rouge */
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 900;
+    margin: 0 auto;
+    text-align: center;
+  }
+  
+  .badge-name {
+    font-size: 15px;
+    margin: 4px 0;
+    line-height: 1.3;
+    font-weight: bold;
+  }
+  
+  .badge-meta {
+    font-size: 10px;
+    margin: 2px 0;
+    line-height: 1.3;
+  }
+  
+  .badge-qr {
+    margin-top: 5px;
+  }
+  
+  .badge-qr img {
+    width: 80px !important;
+    height: 80px !important;
+    max-width: 80px !important;
+    max-height: 80px !important;
+    margin: 0 auto;
+    display: block;
+  }
+  
+  .badge-body {
+    width: 100%;
+    margin: 3px 0;
+  }
+  
+  .badge-qr .text-muted {
+    font-size: 8px !important;
+    margin-top: 3px;
+  }
+}
+</style>
+<div class="badge-grid">
+  {% for item in badges %}
+    <div class="badge-card">
+      <div class="badge-header">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+          <strong>{{ item.row['room_name'] }}</strong>
+          <span class="access-badge">MACARON D'ACCES A L'EXAMEN</span>
+        </div>
+        {% if is_unassigned_mode %}
+        <span>Non affecte</span>
+        {% else %}
+        <span>Place {{ item.row['seat_number'] }}</span>
+        {% endif %}
+      </div>
+      <div class="badge-body">
+        <div class="badge-name">{{ item.row['full_name'] }}</div>
+        <div class="badge-meta">Promotion: {{ item.row['promotion_name'] }}</div>
+        <div class="badge-meta"><strong>Session;</strong> {{ exam['label'] }}</div>
+        <div class="badge-meta">
+          <strong>Période:</strong>
+          {% if exam['session_type'] in ['Matin', 'Jour'] %}
+            <span class="badge bg-info text-dark">Jour</span>
+          {% elif exam['session_type'] in ['Après-midi', 'Soir'] %}
+            <span class="badge bg-warning text-dark">Soir</span>
+          {% else %}
+            {{ exam['session_type'] or 'Non définie' }}
+          {% endif %}
+        </div>
+      </div>
+      <div class="badge-qr">
+        {% if item.qr %}
+        <img src="data:image/png;base64,{{ item.qr }}" alt="QR" style="max-width: 140px; width:140px; height:140px;">
+        {% endif %}
+        <div class="text-center small text-muted" style="font-size: 10px; margin-top: 4px;">Faite scanner le QRCode pour valider votre présence</div>
+        <div class="text-center text-muted" style="font-size: 8px; margin-top: 4px;">Utiliser le lien : elistudexam@pythonanywhere.com pour te connecter avec votre nom et 1234 comme mot de passe</div>
+      </div>
+    </div>
+  {% else %}
+    <p class="text-muted">Aucun étudiant affecté à ce local.</p>
+  {% endfor %}
+</div>
+<div class="print-footer" style="display: none;">
+  <small>&copy; 2025 IST_ÉLISTUD EXAM - Version 1.1</small>
+</div>
+{% endblock %}

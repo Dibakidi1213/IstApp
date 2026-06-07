@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h2 class="mb-4">👥 Étudiants Affectés</h2>
+    
+    <!-- Filtres -->
+    <div class="card mb-4" style="background: #f8f9fa; border: none;">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-6">
+                    <label for="exam_id" class="form-label">Sélectionner un Examen</label>
+                    <select name="exam_id" id="exam_id" class="form-select" onchange="document.getElementById('searchForm').submit()">
+                        <option value="">-- Choisir un examen --</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}" {% if exam.id|string == selected_exam_id %}selected{% endif %}>
+                            {{ exam.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="search" class="form-label">Rechercher un étudiant</label>
+                    <div class="input-group">
+                        <input type="text" name="search" id="search" class="form-control" 
+                            placeholder="Nom ou matricule..." value="{{ search_term }}">
+                        <button type="submit" class="btn btn-primary">Rechercher</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    {% if assignments %}
+    <div class="card">
+        <div class="card-header">
+            <strong>{{ assignments|length }} affectation(s) trouvée(s)</strong>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Nom Complet</th>
+                            <th>Matricule</th>
+                            <th>Local</th>
+                            <th>Siège</th>
+                            <th>Examen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in assignments %}
+                        <tr>
+                            <td><small class="text-muted">{{ loop.index }}</small></td>
+                            <td><strong>{{ assignment.full_name }}</strong></td>
+                            <td><code>{{ assignment.matricule or '-' }}</code></td>
+                            <td>
+                                <span class="badge bg-info">{{ assignment.room_name }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ assignment.seat_number or '-' }}</strong>
+                            </td>
+                            <td>{{ assignment.exam_label }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% elif selected_exam_id %}
+    <div class="alert alert-info">
+        {% if search_term %}
+            Aucun étudiant trouvé pour "{{ search_term }}" dans cet examen.
+        {% else %}
+            Aucun étudiant affecté pour cet examen.
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="alert alert-secondary">
+        Sélectionnez un examen pour afficher les affectations.
+    </div>
+    {% endif %}
+</div>
+
+<form id="searchForm" method="GET" style="display: none;">
+    <input type="hidden" name="exam_id" value="{{ selected_exam_id }}">
+    <input type="hidden" name="search" id="searchValue">
+</form>
+
+{% endblock %}

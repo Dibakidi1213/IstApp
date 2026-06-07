@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-card h5 {
+        margin: 0 0 0.5rem 0;
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+    .stat-card .number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+    }
+    .card {
+        border: none;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border-radius: 8px;
+    }
+    .card-header {
+        background: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        padding: 1rem;
+        font-weight: 600;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <h2 class="mb-4">👨‍🎓 Tableau de Bord Académique</h2>
+    
+    {% if active_period %}
+    <div class="alert alert-info mb-4">
+        <strong>Période active :</strong> {{ active_period.name }} 
+        ({{ active_period.start_date|date_fr }} au {{ active_period.end_date|date_fr }})
+    </div>
+    {% endif %}
+    
+    <!-- Statistiques en cartes -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <h5>🎓 Total Étudiants</h5>
+                <p class="number">{{ total_students }}</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <h5>📚 Total Promotions</h5>
+                <p class="number">{{ total_promotions }}</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <h5>📝 Examens Prévus</h5>
+                <p class="number">{{ total_exams }}</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <h5>✓ Période Active</h5>
+                <p class="number">{{ presence_stats|length }}</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Accès rapide aux fonctionnalités -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="card">
+                <div class="card-header">💳 Gestion des Paiements</div>
+                <div class="card-body">
+                    <p class="card-text">Voir la liste des étudiants par paiement, promotion et section.</p>
+                    <a href="{{ url_for('academique_students_payment') }}" class="btn btn-primary btn-sm">Accéder →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card">
+                <div class="card-header">📊 Statistiques Présence</div>
+                <div class="card-body">
+                    <p class="card-text">Consulter les taux de participation journaliers et de la période.</p>
+                    <a href="{{ url_for('academique_attendance_stats') }}" class="btn btn-primary btn-sm">Accéder →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card">
+                <div class="card-header">⏰ Horaires</div>
+                <div class="card-body">
+                    <p class="card-text">Voir les horaires des sections et promotions.</p>
+                    <a href="{{ url_for('academique_schedules') }}" class="btn btn-primary btn-sm">Accéder →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card">
+                <div class="card-header">👥 Affectations</div>
+                <div class="card-body">
+                    <p class="card-text">Consulter les étudiants affectés avec recherche.</p>
+                    <a href="{{ url_for('academique_assignments') }}" class="btn btn-primary btn-sm">Accéder →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card">
+                <div class="card-header">✓ Présence Détaillée</div>
+                <div class="card-body">
+                    <p class="card-text">Voir la présence de chaque étudiant par examen.</p>
+                    <a href="{{ url_for('academique_attendance_detail') }}" class="btn btn-primary btn-sm">Accéder →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="card">
+                <div class="card-header">📍 Présence par Locaux</div>
+                <div class="card-body">
+                    <p class="card-text">Suivre la présence journalière des étudiants par salle d'examen.</p>
+                    <a href="{{ url_for('academique_presence_by_rooms') }}" class="btn btn-primary btn-sm">Accéder →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if presence_stats %}
+    <!-- Graphique de présence -->
+    <div class="card">
+        <div class="card-header">📈 Présences Journalières (Période Active)</div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-striped">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Total Scannés</th>
+                            <th>Présents</th>
+                            <th>Absents</th>
+                            <th>Taux Participation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in presence_stats %}
+                        <tr>
+                            <td><strong><span class="nowrap-date">{{ stat.exam_date|date_fr(true) }}</span></strong></td>
+                            <td>{{ stat.total }}</td>
+                            <td><span class="badge bg-success">{{ stat.present or 0 }}</span></td>
+                            <td><span class="badge bg-danger">{{ stat.absent or 0 }}</span></td>
+                            <td>
+                                {% if stat.total > 0 %}
+                                    {% set rate = (stat.present|int / stat.total|int * 100)|round(2) %}
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ rate }}%;">
+                                            {{ rate }}%
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,517 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --sky-blue: #0ea5e9;
+    --sky-blue-grad: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    --bg-mesh: radial-gradient(at 0% 0%, #e0f2fe 0px, transparent 50%),
+               radial-gradient(at 100% 0%, #f0f9ff 0px, transparent 50%),
+               radial-gradient(at 100% 100%, #e0e7ff 0px, transparent 50%),
+               radial-gradient(at 0% 100%, #f0f9ff 0px, transparent 50%);
+    --card-glass: rgba(255, 255, 255, 0.85);
+    --shadow-premium: 0 20px 50px rgba(14, 165, 233, 0.1);
+    --text-main: #0f172a;
+    --text-soft: #64748b;
+    --card-border: rgba(255, 255, 255, 0.7);
+    --body-bg: #f8fafc;
+    --stat-bg: #ffffff;
+    --input-bg: #ffffff;
+  }
+
+  [data-theme="dark"] {
+    --bg-mesh: radial-gradient(at 0% 0%, #0f172a 0px, transparent 50%),
+               radial-gradient(at 100% 0%, #1e293b 0px, transparent 50%),
+               radial-gradient(at 100% 100%, #0f172a 0px, transparent 50%),
+               radial-gradient(at 0% 100%, #1e1b4b 0px, transparent 50%);
+    --card-glass: rgba(15, 23, 42, 0.8);
+    --shadow-premium: 0 20px 50px rgba(0, 0, 0, 0.4);
+    --text-main: #f1f5f9;
+    --text-soft: #94a3b8;
+    --card-border: rgba(255, 255, 255, 0.1);
+    --body-bg: #020617;
+    --stat-bg: rgba(30, 41, 59, 0.5);
+    --input-bg: #1e293b;
+  }
+
+  body {
+    font-family: 'Poppins', sans-serif !important;
+    background-color: var(--body-bg);
+    background-image: var(--bg-mesh);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 5vh;
+    margin: 0;
+    transition: background-color 0.5s ease, background-image 0.5s ease, color 0.5s ease;
+  }
+
+  .supervisor-container {
+    width: 95%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .supervisor-header {
+    background: var(--card-glass);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    padding: 3.5rem;
+    border-radius: 40px;
+    margin-bottom: 3rem;
+    text-align: center;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid var(--card-border);
+    width: 100%;
+    transition: all 0.5s ease;
+  }
+
+  .header-content h2 {
+    font-weight: 900;
+    font-size: 3.2rem;
+    background: var(--sky-blue-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.04em;
+    margin-bottom: 0.5rem;
+  }
+
+  .header-content p {
+    color: var(--text-soft);
+    font-weight: 500;
+    font-size: 1.25rem;
+  }
+
+  .logout-btn {
+    display: inline-block;
+    margin-top: 1.5rem;
+    background: #f0f9ff;
+    color: var(--sky-blue);
+    padding: 0.8rem 2rem;
+    border-radius: 18px;
+    font-weight: 800;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(14, 165, 233, 0.1);
+  }
+
+  .logout-btn:hover {
+    background: var(--sky-blue);
+    color: white;
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(14, 165, 233, 0.2);
+  }
+
+  .date-filter-section {
+    width: 100%;
+    max-width: 650px;
+    margin-bottom: 4rem;
+    text-align: center;
+  }
+
+  .filter-card {
+    background: var(--card-glass);
+    backdrop-filter: blur(15px);
+    padding: 1.5rem;
+    border-radius: 28px;
+    box-shadow: var(--shadow-premium);
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+
+  .form-select-premium {
+    border: 2px solid var(--card-border);
+    background: var(--input-bg);
+    border-radius: 18px;
+    padding: 0.9rem 1.5rem;
+    font-weight: 600;
+    flex: 1;
+    color: var(--text-main);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .form-select-premium:focus {
+    border-color: var(--sky-blue);
+    outline: none;
+  }
+
+  .btn-reset {
+    background: #f0f9ff;
+    color: var(--sky-blue);
+    padding: 0.9rem 1.75rem;
+    border-radius: 18px;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+  }
+
+  .btn-reset:hover {
+    background: #e0f2fe;
+  }
+
+  .exam-group {
+    width: 100%;
+    margin-bottom: 5rem;
+  }
+
+  .exam-header {
+    text-align: center;
+    margin-bottom: 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .exam-header h3 {
+    font-weight: 900;
+    font-size: 2.2rem;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+  }
+
+  .session-badges {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .session-badge {
+    padding: 0.7rem 1.5rem;
+    border-radius: 100px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+  }
+
+  .bg-jour { background: #e0f2fe; color: #0369a1; border: 1px solid rgba(3, 105, 161, 0.1); }
+  .bg-soir { background: #e0f2fe; color: #0369a1; border: 1px solid rgba(3, 105, 161, 0.1); }
+  .bg-date { background: #f0f9ff; color: var(--sky-blue); border: 1px solid rgba(14, 165, 233, 0.1); }
+
+  [data-theme="dark"] .bg-jour { background: rgba(3, 105, 161, 0.2); color: #7dd3fc; border-color: rgba(125, 211, 252, 0.2); }
+  [data-theme="dark"] .bg-soir { background: rgba(14, 165, 233, 0.2); color: #38bdf8; border-color: rgba(56, 189, 248, 0.2); }
+  [data-theme="dark"] .bg-date { background: rgba(14, 165, 233, 0.2); color: #38bdf8; border-color: rgba(56, 189, 248, 0.2); }
+
+  .room-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3rem;
+    width: 100%;
+  }
+
+  .room-card-premium {
+    background: var(--card-glass);
+    backdrop-filter: blur(20px);
+    width: 380px;
+    border-radius: 45px;
+    padding: 3rem;
+    box-shadow: var(--shadow-premium);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    text-align: center;
+    position: relative;
+  }
+
+  .room-card-premium:hover {
+    transform: translateY(-20px);
+    box-shadow: 0 40px 80px rgba(14, 165, 233, 0.15);
+    border-color: var(--sky-blue);
+  }
+
+  .room-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin-bottom: 2.5rem;
+    background: var(--sky-blue-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 1.25rem;
+    margin-bottom: 3rem;
+  }
+
+  .stat-pill {
+    flex: 1;
+    background: var(--stat-bg);
+    padding: 1.5rem 0.5rem;
+    border-radius: 28px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.02);
+    border: 1px solid var(--card-border);
+    transition: all 0.5s ease;
+  }
+
+  .stat-n {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 900;
+    margin-bottom: 5px;
+    color: var(--text-main);
+  }
+
+  .stat-t {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  [data-theme="dark"] .text-dark {
+    color: var(--text-main) !important;
+  }
+
+  [data-theme="dark"] .text-muted {
+    color: var(--text-soft) !important;
+  }
+
+  [data-theme="dark"] .text-soft {
+    color: var(--text-soft) !important;
+  }
+
+  .btn-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-radius: 24px;
+    font-weight: 800;
+    text-decoration: none;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    margin-bottom: 1rem;
+    border: none;
+  }
+
+  .btn-main {
+    background: var(--sky-blue-grad);
+    color: white;
+    box-shadow: 0 15px 30px rgba(14, 165, 233, 0.3);
+  }
+
+  .btn-main:hover {
+    box-shadow: 0 20px 40px rgba(14, 165, 233, 0.4);
+    transform: translateY(-5px);
+    color: white;
+  }
+
+  .btn-sec {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid rgba(14, 165, 233, 0.2);
+  }
+
+  .btn-sec:hover {
+    background: #f0f9ff;
+    border-color: var(--sky-blue);
+    transform: translateY(-5px);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 7rem 4rem;
+    background: var(--card-glass);
+    border-radius: 50px;
+    box-shadow: var(--shadow-premium);
+    max-width: 650px;
+  }
+
+  @media (max-width: 768px) {
+    .supervisor-header { padding: 2rem; }
+    .header-content h2 { font-size: 2.5rem; }
+    .room-card-premium { width: 100%; }
+    .room-grid { gap: 2rem; }
+  }
+
+  /* Theme Toggle Button */
+  .theme-toggle {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--card-glass);
+    backdrop-filter: blur(10px);
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid var(--card-border);
+    z-index: 1000;
+    font-size: 1.5rem;
+    transition: all 0.3s ease;
+  }
+
+  .theme-toggle:hover {
+    transform: scale(1.1) rotate(15deg);
+  }
+</style>
+
+<div class="theme-toggle" id="theme-toggle" title="Changer de mode">
+  🌓
+</div>
+
+<div class="supervisor-container">
+  <div class="supervisor-header">
+    <div class="header-content">
+      <h2>Tableau de bord</h2>
+      <p>Bienvenue, {{ username }}</p>
+      <p style="font-weight: 700; color: #0ea5e9; font-size: 1.1rem; margin-top: -0.5rem;">Soyez responsable de votre salle</p>
+    </div>
+    <a href="{{ url_for('logout') }}" class="logout-btn">
+      Déconnexion
+    </a>
+  </div>
+
+  <div class="mb-4 text-center d-flex justify-content-center gap-3">
+    <a href="{{ url_for('supervisor_derogations') }}" class="btn btn-warning btn-lg shadow-sm">
+      <i class="bi bi-file-earmark-text me-2"></i>Dérogations académiques
+    </a>
+    <a href="{{ url_for('messages') }}" class="btn btn-info btn-lg shadow-sm text-white">
+      <i class="bi bi-chat-dots me-2"></i>Messagerie
+    </a>
+  </div>
+
+  <!-- Filtre par date d'examen -->
+  {% if available_dates %}
+  <div class="date-filter-section">
+    <label class="filter-label">Sélectionner une période</label>
+    <form method="get" id="date-filter-form" class="filter-control">
+      <select name="date" id="exam-date-select" class="form-select-premium" onchange="document.getElementById('date-filter-form').submit();">
+        <option value="">Tous les examens</option>
+        {% for date in available_dates %}
+          <option value="{{ date }}" {% if selected_date == date %}selected{% endif %}>
+            {{ date }}
+          </option>
+        {% endfor %}
+      </select>
+      {% if selected_date %}
+        <a href="{{ url_for('supervisor_dashboard') }}" class="btn-reset">
+          Réinitialiser
+        </a>
+      {% endif %}
+    </form>
+  </div>
+  {% endif %}
+
+  {% if exams_with_rooms %}
+    {% for exam_group in exams_with_rooms %}
+    <div class="exam-group">
+      <div class="exam-header">
+        <h3 style="color: var(--sky-blue); margin-bottom: 0.5rem; font-weight: 900;">{{ exam_group.exam.label }}</h3>
+        {% set display_date = exam_group.exam.exam_date or (exam_group.rooms[0].date_assign if exam_group.rooms else None) %}
+        {% if display_date %}
+          <div style="font-weight: 700; color: var(--sky-blue); font-size: 1.2rem; margin-bottom: 1rem;">
+            📅 {{ display_date | date_fr_long }}
+          </div>
+        {% endif %}
+        <div class="session-badges">
+          {% if exam_group.exam.session_type in ['Matin', 'Jour'] %}
+            <span class="session-badge bg-jour">Jour</span>
+          {% elif exam_group.exam.session_type in ['Après-midi', 'Soir'] %}
+            <span class="session-badge bg-soir">Soir</span>
+          {% endif %}
+        </div>
+      </div>
+      
+      <div class="room-grid">
+        {% if exam_group.rooms %}
+          {% for room in exam_group.rooms %}
+          <div class="room-card-premium">
+            <div class="room-title">
+              {{ room.name }}
+            </div>
+            
+            <div class="stats-row">
+              <div class="stat-pill">
+                <span class="stat-n">{{ room.total_assigned }}</span>
+                <span class="stat-t">Total</span>
+              </div>
+              <div class="stat-pill" style="background: rgba(34, 197, 94, 0.05);">
+                <span class="stat-n" style="color: #10b981;">{{ room.present_count }}</span>
+                <span class="stat-t">Présents</span>
+              </div>
+              <div class="stat-pill" style="background: rgba(239, 68, 68, 0.05);">
+                <span class="stat-n" style="color: #ef4444;">{{ room.absent_count }}</span>
+                <span class="stat-t">Absents</span>
+              </div>
+            </div>
+            
+            <div class="actions-flex">
+              <a href="{% if exam_group.exam.exam_date %}{{ url_for('supervisor_room_scan', room_id=room.id, exam_id=exam_group.exam.id, date=exam_group.exam.exam_date) }}{% elif room.date_assign %}{{ url_for('supervisor_room_scan', room_id=room.id, exam_id=exam_group.exam.id, date=room.date_assign) }}{% elif selected_date %}{{ url_for('supervisor_room_scan', room_id=room.id, exam_id=exam_group.exam.id, date=selected_date) }}{% else %}{{ url_for('supervisor_room_scan', room_id=room.id, exam_id=exam_group.exam.id) }}{% endif %}" 
+                 class="btn-action btn-main">
+                Scanner QR Code
+              </a>
+              {% if room.is_room_leader %}
+              <a href="{{ url_for('supervision_report', room_id=room.id, exam_id=exam_group.exam.id) }}" 
+                 class="btn-action btn-sec">
+                Rapport PV
+              </a>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+        <div class="empty-state">
+           <p class="text-muted">Aucun local assigné pour cette session.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+  {% else %}
+  <div class="empty-state">
+    <div style="font-size: 5rem; margin-bottom: 2rem;">🔭</div>
+    <h3 class="fw-bold text-dark mb-3">Aucune affectation active</h3>
+    <p class="text-soft">Vos affectations apparaîtront ici dès qu'elles seront validées par l'administration.</p>
+  </div>
+  {% endif %}
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const themeToggle = document.getElementById('theme-toggle');
+      
+      // Check for saved theme
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      updateToggleIcon(savedTheme);
+
+      themeToggle.addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateToggleIcon(newTheme);
+      });
+
+      function updateToggleIcon(theme) {
+        themeToggle.innerHTML = theme === 'light' ? '🌙' : '☀️';
+      }
+    });
+  </script>
+</div>
+{% endblock %}

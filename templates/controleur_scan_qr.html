@@ -1,0 +1,1320 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .qr-scanner-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .scanner-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .scanner-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        text-align: center;
+    }
+
+    .scanner-subtitle {
+        text-align: center;
+        opacity: 0.9;
+        margin-bottom: 1.5rem;
+    }
+
+    .scan-area {
+        background: white;
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+    }
+
+    #qr-video {
+        width: 100%;
+        max-width: 500px;
+        border-radius: 10px;
+        margin: 0 auto;
+        display: block;
+        border: 3px solid #667eea;
+    }
+
+    .scan-controls {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+
+    .btn-scan {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        padding: 0.8rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-scan:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+
+    .btn-upload {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border: none;
+        color: white;
+        padding: 0.8rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+    }
+
+    .btn-upload:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(245, 87, 108, 0.6);
+    }
+
+    .btn-summary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        padding: 0.8rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-summary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+
+    .result-container {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .student-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-bottom: 1.5rem;
+    }
+
+    .student-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .info-card {
+        background: #f8f9fa;
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+    }
+
+    .info-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+        font-weight: 600;
+    }
+
+    .info-value {
+        font-size: 1.1rem;
+        color: #212529;
+        font-weight: 600;
+    }
+
+    .financial-summary {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-bottom: 1.5rem;
+    }
+
+    .financial-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .financial-item {
+        text-align: center;
+    }
+
+    .financial-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin-bottom: 0.5rem;
+    }
+
+    .financial-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.5rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1rem;
+        margin-top: 0.5rem;
+    }
+
+    .status-success {
+        background: #28a745;
+        color: white;
+    }
+
+    .status-warning {
+        background: #ffc107;
+        color: #212529;
+    }
+
+    .status-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .payment-history {
+        margin-top: 2rem;
+    }
+
+    .payment-history-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #667eea;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .payment-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .payment-table thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .payment-table th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .payment-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .payment-table tbody tr:hover {
+        background: #f8f9fa;
+    }
+
+    .payment-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .manual-input-section {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-top: 1rem;
+    }
+
+    .form-control-modern {
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 0.8rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-control-modern:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    /* Mobile Responsive Styles */
+    @media (max-width: 768px) {
+        .qr-scanner-container {
+            padding: 0 10px;
+        }
+
+        .scanner-card {
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .scanner-title {
+            font-size: 1.5rem;
+        }
+
+        .student-info-grid,
+        .financial-grid {
+            grid-template-columns: 1fr;
+            gap: 0.8rem;
+        }
+
+        .financial-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .financial-label {
+            margin-bottom: 0;
+        }
+
+        .financial-value {
+            font-size: 1.3rem;
+        }
+
+        .payment-table {
+            display: block;
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .payment-table th,
+        .payment-table td {
+            padding: 0.75rem 0.5rem;
+            white-space: nowrap;
+        }
+
+        .btn-scan,
+        .btn-upload {
+            width: 100%;
+            margin-bottom: 0.5rem;
+            padding: 1rem;
+        }
+
+        .scan-controls {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .result-container {
+            padding: 1rem;
+        }
+
+        .student-header {
+            padding: 1rem;
+        }
+
+        .row.g-3>[class*="col-"] {
+            margin-top: 0.5rem;
+        }
+
+        #manual-check-form .col-md-2 {
+            margin-top: 1rem;
+        }
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .alert-custom {
+        border-radius: 10px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 1rem;
+        border: none;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+</style>
+
+<div class="qr-scanner-container">
+    <!-- Header Card -->
+    <div class="scanner-card">
+        <h1 class="scanner-title">🔍 Contrôle QR - Reçus d'Enrôlement</h1>
+        <p class="scanner-subtitle">Scannez le QR code du reçu pour vérifier la situation financière de l'étudiant</p>
+    </div>
+
+    <!-- Scanner Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">📷 Scanner le QR Code</h5>
+
+            <div class="scan-area">
+                <video id="qr-video" style="display: none;"></video>
+                <canvas id="qr-canvas" style="display: none;"></canvas>
+
+                <div class="scan-controls">
+                    <button type="button" class="btn btn-scan" id="start-scan-btn">
+                        <i class="fas fa-camera"></i> Démarrer la caméra
+                    </button>
+                    <button type="button" class="btn btn-scan" id="stop-scan-btn" style="display: none;">
+                        <i class="fas fa-stop"></i> Arrêter la caméra
+                    </button>
+                    <label for="qr-file-input" class="btn btn-upload mb-0">
+                        <i class="fas fa-upload"></i> Charger une image
+                    </label>
+                    <input type="file" id="qr-file-input" accept="image/*" style="display: none;">
+                </div>
+
+                <div id="scan-status" class="text-center mt-3"></div>
+            </div>
+
+            <!-- Hidden Form for JS Submission -->
+            <form method="post" id="manual-qr-form" style="display: none;">
+                <textarea id="qr_data" name="qr_data"></textarea>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manual Verification Section -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-light">
+            <ul class="nav nav-tabs card-header-tabs" id="manualTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="promo-tab" data-bs-toggle="tab" data-bs-target="#promo-pane"
+                        type="button" role="tab" aria-selected="true">
+                        <i class="fas fa-users"></i> Par Promotion
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="room-tab" data-bs-toggle="tab" data-bs-target="#room-pane"
+                        type="button" role="tab" aria-selected="false">
+                        <i class="fas fa-door-open"></i> Par Local
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="receipt-tab" data-bs-toggle="tab" data-bs-target="#receipt-pane"
+                        type="button" role="tab" aria-selected="false">
+                        <i class="fas fa-file-invoice-dollar"></i> Par N° Reçu
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="impression-tab" data-bs-toggle="tab" data-bs-target="#impression-pane"
+                        type="button" role="tab" aria-selected="false">
+                        <i class="fas fa-print"></i> Impression des Badges
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body">
+            <div class="tab-content" id="manualTabsContent">
+                <!-- Tab: Par Promotion -->
+                <div class="tab-pane fade show active" id="promo-pane" role="tabpanel" aria-labelledby="promo-tab">
+                    <p class="text-muted small mb-3">Sélectionnez la promotion puis l'étudiant pour vérifier sa
+                        situation.</p>
+                    <form method="post" id="manual-check-form">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <label for="promotion_id" class="form-label fw-bold">Promotion</label>
+                                <select class="form-select form-control-modern" id="promotion_id" required>
+                                    <option value="">-- Choisir une promotion --</option>
+                                    {% for promo in promotions %}
+                                    <option value="{{ promo.id }}">{{ promo.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label for="student_id" class="form-label fw-bold">Étudiant</label>
+                                <select class="form-select form-control-modern" id="student_id" name="student_id"
+                                    required disabled>
+                                    <option value="">-- Sélectionner une promotion --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-scan w-100">
+                                    Vérifier
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-text mt-2" id="student-help"></div>
+                    </form>
+                </div>
+
+                <!-- Tab: Par N° Reçu -->
+                <div class="tab-pane fade" id="receipt-pane" role="tabpanel" aria-labelledby="receipt-tab">
+                    <p class="text-muted small mb-3">Entrez manuellement le numéro de reçu (ex: FP-... ou ENR-...) pour vérifier sa validité.</p>
+                    <form method="post" id="receipt-check-form">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-10">
+                                <label for="manual_receipt_number" class="form-label fw-bold">Numéro de Reçu (N° Reçu)</label>
+                                <input type="text" class="form-control form-control-modern" id="manual_receipt_number" name="manual_receipt_number" 
+                                    placeholder="Entrez le numéro complet du reçu..." required>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-scan w-100">
+                                    Rechercher
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="tab-pane fade" id="room-pane" role="tabpanel" aria-labelledby="room-tab">
+                    <p class="text-muted small mb-3">Sélectionnez le local et la session d'examen pour trouver
+                        l'étudiant.</p>
+                    <form method="post" id="room-check-form">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-4">
+                                <label for="room_id" class="form-label fw-bold">Local</label>
+                                <select class="form-select form-control-modern" id="room_id" required>
+                                    <option value="">-- Choisir un local --</option>
+                                    {% for room in rooms %}
+                                    <option value="{{ room.id }}">{{ room.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="exam_id" class="form-label fw-bold">Session Examen</label>
+                                <select class="form-select form-control-modern" id="exam_id" required>
+                                    <option value="">-- Choisir une session --</option>
+                                    {% for exam in exams %}
+                                    <option value="{{ exam.id }}">[{{ exam.session_type }}] {{ exam.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="room_student_id" class="form-label fw-bold">Étudiant du local</label>
+                                <select class="form-select form-control-modern" id="room_student_id" name="student_id"
+                                    required disabled>
+                                    <option value="">-- Choisir local et session --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-scan w-100">
+                                    Vérifier
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-text mt-2" id="room-help"></div>
+                    </form>
+                </div>
+
+                <!-- Tab: Impression des Badges -->
+                <div class="tab-pane fade" id="impression-pane" role="tabpanel" aria-labelledby="impression-tab">
+                    <p class="text-muted small mb-3">Sélectionnez une promotion pour voir et imprimer les badges des étudiants.</p>
+                    <form id="impression-form" class="mb-4">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-6">
+                                <label for="impression_promotion_id" class="form-label fw-bold">Promotion</label>
+                                <select class="form-select form-control-modern" id="impression_promotion_id" required>
+                                    <option value="">-- Choisir une promotion --</option>
+                                    {% for promo in promotions %}
+                                    <option value="{{ promo.id }}">{{ promo.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <button type="button" class="btn btn-scan w-100" id="load-badges-btn">
+                                    <i class="fas fa-download"></i> Charger les badges
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-text mt-2" id="impression-help"></div>
+                    </form>
+
+                    <!-- Badges Container -->
+                    <div id="badges-container" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="mb-0">🎓 Badges de la promotion</h5>
+                            <div>
+                                <button type="button" class="btn btn-summary" id="print-all-btn">
+                                    <i class="fas fa-print"></i> Imprimer tous les badges
+                                </button>
+                                <button type="button" class="btn btn-upload ms-2" id="select-badges-btn">
+                                    <i class="fas fa-check-square"></i> Sélectionner pour imprimer
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Display Mode: View All Badges -->
+                        <div id="view-mode" class="row" style="gap: 1rem;"></div>
+                        
+                        <!-- Selection Mode: Checkboxes -->
+                        <div id="selection-mode" style="display: none;">
+                            <div class="row g-3 mb-4">
+                                <div class="col-12">
+                                    <div class="d-flex gap-2 mb-3">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="select-all-btn">
+                                            ✓ Sélectionner tout
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="deselect-all-btn">
+                                            ✗ Désélectionner tout
+                                        </button>
+                                    </div>
+                                    <div id="badges-selection"></div>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-success" id="print-selected-btn">
+                                    <i class="fas fa-print"></i> Imprimer les badges sélectionnés
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="cancel-selection-btn">
+                                    Annuler
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- No Badges Message -->
+                    <div id="no-badges-message" style="display: none;" class="alert alert-custom alert-info">
+                        <i class="fas fa-info-circle"></i> Aucun badge disponible pour cette promotion.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    {% if result and result.success %}
+    <div class="result-container">
+        <!-- Global Eligibility Banner -->
+        <div class="alert {% if result.global_eligibility.is_eligible %}alert-success{% else %}alert-danger{% endif %} text-center mb-4 shadow-sm border-0" 
+             style="border-radius: 15px; padding: 1.5rem;">
+            <div class="mb-2">
+                <span class="badge bg-white text-dark p-2 shadow-sm">
+                    <i class="fas fa-info-circle me-1"></i> Critère d'Éligibilité : 
+                    <strong>{{ result.global_eligibility.exam_label }}</strong> 
+                    {% if result.global_eligibility.min_inst_req > 0 %}
+                        (Tranche {{ result.global_eligibility.min_inst_req }} payée)
+                    {% else %}
+                        (Paiement Total)
+                    {% endif %}
+                </span>
+            </div>
+            <h1 class="display-4 fw-bold mb-0">
+                {% if result.global_eligibility.is_eligible %}
+                    <i class="fas fa-check-circle me-2"></i> ÉLIGIBLE
+                {% else %}
+                    <i class="fas fa-times-circle me-2"></i> NON ÉLIGIBLE
+                {% endif %}
+            </h1>
+            <p class="lead mb-0 mt-2">
+                {% if result.global_eligibility.is_eligible %}
+                    L'étudiant est autorisé à passer l'examen.
+                {% else %}
+                    L'étudiant doit régulariser sa situation financière.
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Student Header -->
+        <div class="student-header d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-2">👤 {{ result.student.full_name }}</h2>
+                <p class="mb-0">Matricule: {{ result.student.matricule }} | Promotion: {{ result.student.promotion_name }}</p>
+            </div>
+            <div class="text-end">
+                <span class="badge {% if result.receipt_type == 'fee' %}bg-success{% else %}bg-primary{% endif %} p-2 shadow-sm">
+                    <i class="fas {% if result.receipt_type == 'fee' %}fa-money-bill-wave{% else %}fa-user-check{% endif %} me-1"></i>
+                    {% if result.receipt_type == 'fee' %}Frais: {{ result.student.fee_type_name }}{% else %}Enrôlement Examen{% endif %}
+                </span>
+            </div>
+        </div>
+
+        <!-- Student Information Grid -->
+        <div class="student-info-grid">
+            <div class="info-card">
+                <div class="info-label">Matricule</div>
+                <div class="info-value">{{ result.student.matricule }}</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Nom complet</div>
+                <div class="info-value">{{ result.student.full_name }}</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Promotion</div>
+                <div class="info-value">{{ result.student.promotion_name }}</div>
+            </div>
+            {% if result.room_info %}
+            <div class="info-card">
+                <div class="info-label">Local d'examen</div>
+                <div class="info-value">{{ result.room_info.room_name }} - Place {{ result.room_info.seat_number }}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Global Financial Situation (Summary) -->
+        <div class="card mb-4 border-0 shadow-sm overflow-hidden" style="border-radius: 15px;">
+            <div class="card-header bg-dark text-white p-3">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i> Situation Globale d'Éligibilité</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="row g-0">
+                    <!-- Dynamic Fee Categories (Academic, Card, etc.) -->
+                    {% for cat_name, cat in result.global_eligibility.categories_data.items() %}
+                    <div class="col-md-4 border-end">
+                        <div class="p-3 h-100">
+                            <h6 class="text-uppercase text-muted fw-bold mb-3 small">
+                                {% if 'Acad' in cat_name %}<i class="fas fa-university"></i>
+                                {% elif 'Cart' in cat_name %}<i class="fas fa-id-card"></i>
+                                {% else %}<i class="fas fa-money-check"></i>{% endif %}
+                                {{ cat_name }}
+                            </h6>
+                            <div class="d-flex justify-content-between mb-1 small">
+                                <span>Total dû:</span>
+                                <span class="text-muted">{{ "{:,.0f}".format(cat.due) }} CDF</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1 small">
+                                <span>Requis (Éligibilité):</span>
+                                <span class="fw-bold text-dark">{{ "{:,.0f}".format(cat.required) }} CDF</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span>Total payé:</span>
+                                <span class="text-success fw-bold">{{ "{:,.0f}".format(cat.paid) }} CDF</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 6px;">
+                                {% set percent = (cat.paid / cat.required * 100) if cat.required > 0 else 0 %}
+                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ percent if percent < 100 else 100 }}%"></div>
+                            </div>
+                            <div class="text-center">
+                                {% if cat.paid >= cat.required %}
+                                    <span class="badge bg-success small" style="font-size: 0.7rem;">Éligible</span>
+                                {% else %}
+                                    <span class="badge bg-danger small" style="font-size: 0.7rem;">Manque {{ "{:,.0f}".format(cat.required - cat.paid) }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <!-- Enrollment Fees Column -->
+                    <div class="col-md-4">
+                        <div class="p-3 h-100 bg-light">
+                            <h6 class="text-uppercase text-muted fw-bold mb-3 small">
+                                <i class="fas fa-edit"></i> Enrôlement
+                            </h6>
+                            <div class="d-flex justify-content-between mb-1 small">
+                                <span>Dû:</span>
+                                <span class="fw-bold">{{ "{:,.0f}".format(result.global_eligibility.total_enrollment_due) }} CDF</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 small">
+                                <span>Payé:</span>
+                                <span class="text-primary fw-bold">{{ "{:,.0f}".format(result.global_eligibility.total_enrollment_paid) }} CDF</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 6px;">
+                                {% set enroll_percent = (result.global_eligibility.total_enrollment_paid / result.global_eligibility.total_enrollment_due * 100) if result.global_eligibility.total_enrollment_due > 0 else 0 %}
+                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ enroll_percent }}%"></div>
+                            </div>
+                            <div class="text-center">
+                                {% if result.global_eligibility.total_enrollment_paid >= result.global_eligibility.total_enrollment_due %}
+                                    <span class="badge bg-success small" style="font-size: 0.7rem;">En règle</span>
+                                {% else %}
+                                    <span class="badge bg-danger small" style="font-size: 0.7rem;">Reste {{ "{:,.0f}".format(result.global_eligibility.total_enrollment_due - result.global_eligibility.total_enrollment_paid) }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Summary (Current Receipt Detail) -->
+        <div class="financial-summary" style="{% if result.receipt_type == 'fee' %}background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0">💰 Situation Financière</h4>
+                <span class="badge bg-white text-dark">
+                    {% if result.receipt_type == 'fee' %}
+                        Type: {{ result.student.fee_type_name }}
+                    {% else %}
+                        Examen: {{ result.student.exam_label }} ({{ result.student.session_type }})
+                    {% endif %}
+                </span>
+            </div>
+            <div class="financial-grid">
+                <div class="financial-item">
+                    <div class="financial-label">Total à payer</div>
+                    <div class="financial-value">{{ "{:,.0f}".format(result.total_to_pay) }} CDF</div>
+                </div>
+                <div class="financial-item">
+                    <div class="financial-label">Montant payé</div>
+                    <div class="financial-value">{{ "{:,.0f}".format(result.total_paid) }} CDF</div>
+                </div>
+                <div class="financial-item">
+                    <div class="financial-label">Solde restant</div>
+                    <div class="financial-value">{{ "{:,.0f}".format(result.balance) }} CDF</div>
+                </div>
+            </div>
+            <div class="text-center">
+                <span class="status-badge status-{{ result.status_class }}">
+                    {% if result.status == "Soldé" %}✅{% elif result.status == "Partiellement payé" %}⚠️{% else %}❌{%
+                    endif %}
+                    {{ result.status }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Payment History -->
+        <div class="payment-history">
+            <h4 class="payment-history-title">
+                <i class="fas fa-history"></i> Historique des paiements
+            </h4>
+
+            {% if result.all_payments %}
+            <div class="table-responsive">
+                <table class="payment-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Numéro de reçu</th>
+                            <th>{% if result.receipt_type == 'fee' %}Tranche{% else %}Session/Examen{% endif %}</th>
+                            <th>Montant</th>
+                            <th>Reçu par</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in result.all_payments %}
+                        <tr>
+                            <td>{{ payment.payment_date[:10] if payment.payment_date else 'N/A' }}</td>
+                            <td><strong>{{ payment.receipt_number }}</strong></td>
+                            <td>
+                                {% if result.receipt_type == 'fee' %}
+                                    {% if payment.installment_number == 0 %}Totalité{% else %}Tranche {{ payment.installment_number }}{% endif %}
+                                {% else %}
+                                    [{{ payment.session_type }}] {{ payment.exam_label }}
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ "{:,.0f}".format(payment.amount_paid if result.receipt_type == 'fee' else payment.amount) }} {{ payment.currency }}</strong></td>
+                            <td>{{ (payment.agent_username if result.receipt_type == 'fee' else payment.received_by_name) or 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-custom alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> Aucun paiement enregistré pour cet étudiant.
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+    (function () {
+        const video = document.getElementById('qr-video');
+        const canvas = document.getElementById('qr-canvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('start-scan-btn');
+        const stopBtn = document.getElementById('stop-scan-btn');
+        const fileInput = document.getElementById('qr-file-input');
+        const statusDiv = document.getElementById('scan-status');
+        const qrDataTextarea = document.getElementById('qr_data');
+
+        let scanning = false;
+        let stream = null;
+
+        // Start camera scanning
+        startBtn.addEventListener('click', async function () {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                let msg = '❌ Votre navigateur bloque l\'accès à la caméra.';
+                if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+                    msg += '<br><br><strong>Note:</strong> Chrome nécessite HTTPS ou localhost. Utilisez le guide CAMERA_FIX.md.';
+                }
+                statusDiv.innerHTML = '<span style="color: #dc3545;">' + msg + '</span>';
+                return;
+            }
+
+            try {
+                statusDiv.innerHTML = '<div class="loading-spinner"></div> Démarrage de la caméra...';
+
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' }
+                });
+
+                video.srcObject = stream;
+                video.setAttribute('playsinline', true);
+                video.play();
+
+                video.style.display = 'block';
+                startBtn.style.display = 'none';
+                stopBtn.style.display = 'inline-block';
+
+                scanning = true;
+                statusDiv.innerHTML = '<span style="color: #28a745;">✅ Caméra active - Positionnez le QR code devant la caméra</span>';
+
+                requestAnimationFrame(tick);
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                let msg = '❌ Erreur d\'accès à la caméra: ' + err.message;
+                if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+                    msg += '<br><br><strong>Note:</strong> Chrome bloque la caméra car vous n\'êtes pas en HTTPS. Utilisez localhost ou configurez les exceptions dans chrome://flags.';
+                }
+                statusDiv.innerHTML = '<span style="color: #dc3545;">' + msg + '</span>';
+            }
+        });
+
+        // Stop camera scanning
+        stopBtn.addEventListener('click', function () {
+            stopScanning();
+        });
+
+        function stopScanning() {
+            scanning = false;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            video.style.display = 'none';
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+            statusDiv.innerHTML = '';
+        }
+
+        function tick() {
+            if (!scanning) return;
+
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.height = video.videoHeight;
+                canvas.width = video.videoWidth;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: 'dontInvert',
+                });
+
+                if (code) {
+                    statusDiv.innerHTML = '<span style="color: #28a745;">✅ QR code détecté ! Traitement en cours...</span>';
+                    qrDataTextarea.value = code.data;
+                    stopScanning();
+
+                    // Auto-submit the form
+                    setTimeout(() => {
+                        document.getElementById('manual-qr-form').submit();
+                    }, 500);
+                    return;
+                }
+            }
+
+            requestAnimationFrame(tick);
+        }
+
+        // File upload scanning
+        fileInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            statusDiv.innerHTML = '<div class="loading-spinner"></div> Analyse de l\'image...';
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const img = new Image();
+                img.onload = function () {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                    if (code) {
+                        statusDiv.innerHTML = '<span style="color: #28a745;">✅ QR code détecté dans l\'image !</span>';
+                        qrDataTextarea.value = code.data;
+
+                        // Auto-submit the form
+                        setTimeout(() => {
+                            document.getElementById('manual-qr-form').submit();
+                        }, 500);
+                    } else {
+                        statusDiv.innerHTML = '<span style="color: #dc3545;">❌ Aucun QR code détecté dans l\'image</span>';
+                    }
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // --- Logique pour la vérification manuelle ---
+        const promoSelect = document.getElementById('promotion_id');
+        const studentSelect = document.getElementById('student_id');
+        const studentHelp = document.getElementById('student-help');
+
+        if (promoSelect && studentSelect) {
+            promoSelect.addEventListener('change', function () {
+                const promoId = this.value;
+
+                studentSelect.innerHTML = '<option value="">-- Chargement... --</option>';
+                studentSelect.disabled = true;
+                if (studentHelp) studentHelp.textContent = '⏳ Chargement des étudiants...';
+
+                if (!promoId) {
+                    studentSelect.innerHTML = '<option value="">-- Choisir une promotion d\'abord --</option>';
+                    if (studentHelp) studentHelp.textContent = '';
+                    return;
+                }
+
+                fetch('/api/students/by-promotion/' + promoId)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data || !data.success) {
+                            throw new Error((data && data.message) || 'Erreur serveur');
+                        }
+                        const students = data.students || [];
+                        if (students.length === 0) {
+                            studentSelect.innerHTML = '<option value="">-- Aucun étudiant --</option>';
+                            if (studentHelp) {
+                                studentHelp.innerHTML = '<span class="text-warning">Aucun étudiant trouvé</span>';
+                            }
+                        } else {
+                            studentSelect.innerHTML = '<option value="">-- Choisir un étudiant --</option>';
+                            const fragment = document.createDocumentFragment();
+                            students.forEach(s => {
+                                const opt = document.createElement('option');
+                                opt.value = s.id;
+                                opt.textContent = s.full_name; // Nom complet uniquement
+                                fragment.appendChild(opt);
+                            });
+                            studentSelect.appendChild(fragment);
+                            studentSelect.disabled = false;
+
+                            if (studentHelp) {
+                                studentHelp.innerHTML = '<span class="text-success">✅ ' + students.length + ' étudiants chargés</span>';
+                            }
+                        }
+                    })
+                    .catch(err => {
+                        console.error("Erreur chargement étudiants:", err);
+                        studentSelect.innerHTML = '<option value="">-- Erreur --</option>';
+                        if (studentHelp) {
+                            studentHelp.innerHTML = '<span class="text-danger">❌ Erreur de chargement</span>';
+                        }
+                    });
+            });
+        }
+
+        // --- Logique pour la vérification par Local ---
+        const roomSelect = document.getElementById('room_id');
+        const examSelect = document.getElementById('exam_id');
+        const roomStudentSelect = document.getElementById('room_student_id');
+        const roomHelp = document.getElementById('room-help');
+
+        function loadRoomStudents() {
+            const roomId = roomSelect ? roomSelect.value : null;
+            const examId = examSelect ? examSelect.value : null;
+
+            if (!roomId || !examId) {
+                if (roomStudentSelect) {
+                    roomStudentSelect.innerHTML = '<option value="">-- Choisir local et session --</option>';
+                    roomStudentSelect.disabled = true;
+                }
+                return;
+            }
+
+            if (roomStudentSelect) {
+                roomStudentSelect.innerHTML = '<option value="">-- Chargement... --</option>';
+                roomStudentSelect.disabled = true;
+            }
+            if (roomHelp) roomHelp.textContent = '⏳ Chargement des étudiants du local...';
+
+            fetch(`/api/students_by_room/${roomId}/${examId}`)
+                .then(r => r.json())
+                .then(students => {
+                    if (!roomStudentSelect) return;
+
+                    if (students.length === 0) {
+                        roomStudentSelect.innerHTML = '<option value="">-- Aucun étudiant trouvé --</option>';
+                        if (roomHelp) roomHelp.innerHTML = '<span class="text-warning">Aucun étudiant assigné à ce local pour cette session</span>';
+                    } else {
+                        roomStudentSelect.innerHTML = '<option value="">-- Choisir un étudiant --</option>';
+                        const fragment = document.createDocumentFragment();
+                        students.forEach(s => {
+                            const opt = document.createElement('option');
+                            opt.value = s.id;
+                            opt.textContent = `Place ${s.seat_number} - ${s.full_name}`;
+                            fragment.appendChild(opt);
+                        });
+                        roomStudentSelect.appendChild(fragment);
+                        roomStudentSelect.disabled = false;
+
+                        if (roomHelp) roomHelp.innerHTML = '<span class="text-success">✅ ' + students.length + ' étudiants trouvés dans ce local</span>';
+                    }
+                })
+                .catch(err => {
+                    console.error("Erreur chargement étudiants local:", err);
+                    if (roomStudentSelect) roomStudentSelect.innerHTML = '<option value="">-- Erreur --</option>';
+                    if (roomHelp) roomHelp.innerHTML = '<span class="text-danger">❌ Erreur lors du chargement</span>';
+                });
+        }
+
+        if (roomSelect) roomSelect.addEventListener('change', loadRoomStudents);
+        if (examSelect) examSelect.addEventListener('change', loadRoomStudents);
+
+        // ===== Logique pour l'impression des badges =====
+        const impressionPromoSelect = document.getElementById('impression_promotion_id');
+        const loadBadgesBtn = document.getElementById('load-badges-btn');
+        const badgesContainer = document.getElementById('badges-container');
+        const viewMode = document.getElementById('view-mode');
+        const selectionMode = document.getElementById('selection-mode');
+        const badgesSelection = document.getElementById('badges-selection');
+        const noBadgesMessage = document.getElementById('no-badges-message');
+        const impressionHelp = document.getElementById('impression-help');
+        const printAllBtn = document.getElementById('print-all-btn');
+        const selectBadgesBtn = document.getElementById('select-badges-btn');
+        const printSelectedBtn = document.getElementById('print-selected-btn');
+        const cancelSelectionBtn = document.getElementById('cancel-selection-btn');
+        const selectAllBtn = document.getElementById('select-all-btn');
+        const deselectAllBtn = document.getElementById('deselect-all-btn');
+
+        let badgesData = [];
+
+        if (loadBadgesBtn) {
+            loadBadgesBtn.addEventListener('click', function () {
+                const promoId = impressionPromoSelect ? impressionPromoSelect.value : null;
+                
+                if (!promoId) {
+                    if (impressionHelp) impressionHelp.innerHTML = '<span class="text-warning">⚠️ Veuillez sélectionner une promotion</span>';
+                    return;
+                }
+
+                // Rediriger vers la page des badges de la promotion
+                window.location.href = '/promotions/' + promoId + '/badges';
+            });
+        }
+
+        function displayBadges(badges, container) {
+            container.innerHTML = '';
+            const fragment = document.createDocumentFragment();
+
+            badges.forEach(badge => {
+                const badgeCol = document.createElement('div');
+                badgeCol.className = 'col-sm-6 col-md-4 col-lg-3';
+                
+                // Déterminer la couleur et l'icône selon l'état d'affectation
+                let statusColor = badge.has_assignment ? '#28a745' : '#dc3545';
+                let statusIcon = badge.has_assignment ? '✅' : '⚠️';
+                let statusText = badge.has_assignment ? 'Affecté' : 'Non affecté';
+                
+                let examInfo = '';
+                if (badge.has_assignment) {
+                    examInfo = `
+                        <div style="font-size: 0.8rem; color: #667eea; margin-bottom: 0.3rem;"><strong>Exam:</strong> ${badge.exam_label || 'N/A'}</div>
+                        <div style="font-size: 0.8rem; color: #667eea; margin-bottom: 0.3rem;"><strong>Local:</strong> ${badge.room_name || 'N/A'} - Place ${badge.seat_number || 'N/A'}</div>
+                        <div style="font-size: 0.75rem; color: #999; margin-bottom: 0.5rem;">${badge.session_type || ''}</div>
+                    `;
+                }
+                
+                badgeCol.innerHTML = `
+                    <div style="border: 2px solid ${statusColor}; border-radius: 10px; padding: 1rem; background: white; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🎓</div>
+                        <div style="font-size: 0.8rem; color: ${statusColor}; font-weight: 600; margin-bottom: 0.3rem;">${statusIcon} ${statusText}</div>
+                        <div style="font-size: 0.9rem; font-weight: 700; color: #212529; margin-bottom: 0.2rem;">${badge.matricule || 'N/A'}</div>
+                        <div style="font-size: 0.85rem; color: #6c757d; margin-bottom: 0.3rem;">${badge.full_name || 'N/A'}</div>
+                        ${examInfo}
+                        <button type="button" class="btn btn-sm btn-scan" onclick="printBadgeQR('${badge.id}', '${badge.full_name}')">
+                            <i class="fas fa-print"></i> Imprimer
+                        </button>
+                    </div>
+                `;
+                fragment.appendChild(badgeCol);
+            });
+
+            container.appendChild(fragment);
+        }
+
+        if (selectBadgesBtn) {
+            selectBadgesBtn.addEventListener('click', function () {
+                viewMode.style.display = 'none';
+                selectionMode.style.display = 'block';
+
+                // Créer les checkboxes
+                badgesSelection.innerHTML = '';
+                const fragment = document.createDocumentFragment();
+
+                badgesData.forEach(badge => {
+                    const checkboxDiv = document.createElement('div');
+                    checkboxDiv.className = 'form-check mb-2';
+                    checkboxDiv.innerHTML = `
+                        <input class="form-check-input badge-checkbox" type="checkbox" value="${badge.id}" id="badge-${badge.id}" data-name="${badge.full_name}">
+                        <label class="form-check-label" for="badge-${badge.id}">
+                            <strong>${badge.matricule}</strong> - ${badge.full_name} (${badge.promotion_name})
+                        </label>
+                    `;
+                    fragment.appendChild(checkboxDiv);
+                });
+
+                badgesSelection.appendChild(fragment);
+            });
+        }
+
+        if (selectAllBtn) {
+            selectAllBtn.addEventListener('click', function () {
+                document.querySelectorAll('.badge-checkbox').forEach(checkbox => {
+                    checkbox.checked = true;
+                });
+            });
+        }
+
+        if (deselectAllBtn) {
+            deselectAllBtn.addEventListener('click', function () {
+                document.querySelectorAll('.badge-checkbox').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+            });
+        }
+
+        if (printSelectedBtn) {
+            printSelectedBtn.addEventListener('click', function () {
+                const selected = Array.from(document.querySelectorAll('.badge-checkbox:checked'))
+                    .map(cb => ({
+                        id: cb.value,
+                        name: cb.getAttribute('data-name')
+                    }));
+
+                if (selected.length === 0) {
+                    alert('⚠️ Veuillez sélectionner au moins un badge');
+                    return;
+                }
+
+                printMultipleBadges(selected);
+            });
+        }
+
+        if (cancelSelectionBtn) {
+            cancelSelectionBtn.addEventListener('click', function () {
+                selectionMode.style.display = 'none';
+                viewMode.style.display = 'grid';
+                badgesSelection.innerHTML = '';
+            });
+        }
+
+        if (printAllBtn) {
+            printAllBtn.addEventListener('click', function () {
+                if (badgesData.length === 0) {
+                    alert('⚠️ Aucun badge disponible');
+                    return;
+                }
+                printMultipleBadges(badgesData);
+            });
+        }
+
+        function printBadgeQR(badgeId, badgeName) {
+            const printWindow = window.open('', '', 'width=600,height=400');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Badge - ${badgeName}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #f5f5f5; }
+                            .badge-container { width: 8cm; height: 10cm; background: white; padding: 0.5cm; border: 2px solid #667eea; border-radius: 5px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+                            .badge-title { font-size: 12pt; font-weight: bold; color: #667eea; margin-bottom: 8px; }
+                            .badge-qr { margin: 1rem auto; max-width: 150px; }
+                            .badge-info { font-size: 10pt; color: #333; margin-bottom: 4px; word-break: break-word; }
+                            @media print { body { background: white; } }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="badge-container">
+                            <div class="badge-title">Reçu d'Enrôlement</div>
+                            <div class="badge-qr">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(badgeId)}" alt="QR Code">
+                            </div>
+                            <div class="badge-info"><strong>${badgeName}</strong></div>
+                            <div class="badge-info" style="font-size: 9pt;">ID: ${badgeId}</div>
+                        </div>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            setTimeout(() => {
+                printWindow.print();
+            }, 250);
+        }
+
+        function printMultipleBadges(badges) {
+            const printWindow = window.open('', '', 'width=900,height=700');
+            let html = `
+                <html>
+                    <head>
+                        <title>Impression des Badges</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+                            .badges-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+                            .badge-container { width: 100%; background: white; padding: 15px; border: 2px solid #667eea; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); page-break-inside: avoid; }
+                            .badge-title { font-size: 14pt; font-weight: bold; color: #667eea; margin-bottom: 10px; }
+                            .badge-qr { margin: 1rem auto; max-width: 120px; }
+                            .badge-info { font-size: 11pt; color: #333; margin-bottom: 5px; }
+                            .badge-info strong { font-weight: 600; }
+                            @media print { 
+                                body { background: white; margin: 0; padding: 10px; }
+                                .badges-grid { gap: 10px; }
+                                .badge-container { page-break-inside: avoid; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="badges-grid">
+            `;
+
+            badges.forEach(badge => {
+                const badgeId = typeof badge === 'object' ? badge.id : badge;
+                const badgeName = typeof badge === 'object' ? badge.full_name || badge.name : 'Badge';
+                html += `
+                    <div class="badge-container">
+                        <div class="badge-title">Reçu d'Enrôlement</div>
+                        <div class="badge-qr">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(badgeId)}" alt="QR Code">
+                        </div>
+                        <div class="badge-info"><strong>${badgeName}</strong></div>
+                        <div class="badge-info" style="font-size: 9pt;">ID: ${badgeId}</div>
+                    </div>
+                `;
+            });
+
+            html += `
+                        </div>
+                    </body>
+                </html>
+            `;
+
+            printWindow.document.write(html);
+            printWindow.document.close();
+            setTimeout(() => {
+                printWindow.print();
+            }, 250);
+        }
+    })();
+</script>
+{% endblock %}

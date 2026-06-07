@@ -1,0 +1,15 @@
+Flask==2.3.0
+gunicorn==23.0.0
+numpy==2.4.0
+openpyxl==3.1.5
+packaging==25.0
+pandas==2.3.3
+python-dateutil==2.9.0.post0
+python-docx==1.1.2
+pytz==2025.2
+six==1.17.0
+tzdata==2025.3
+qrcode[pil]
+flask-talisman
+werkzeug==2.3.0
+reportlab==4.1.0

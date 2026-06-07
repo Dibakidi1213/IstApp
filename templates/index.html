@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .stat-card-mini {
+    background: #fff;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid #eee;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  .stat-card-mini:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary);
+  }
+  .stat-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: white;
+  }
+  .stat-card-mini .val {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #2d3748;
+    line-height: 1;
+  }
+  .stat-card-mini .lab {
+    font-size: 0.75rem;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  .welcome-banner {
+    background: linear-gradient(135deg, var(--primary) 0%, #4a5568 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 25px;
+    position: relative;
+    overflow: hidden;
+  }
+  .welcome-banner::after {
+    content: '🎓';
+    position: absolute;
+    right: -20px;
+    bottom: -20px;
+    font-size: 8rem;
+    opacity: 0.1;
+    transform: rotate(-15deg);
+  }
+</style>
+
+<div class="welcome-banner shadow-lg">
+  <div class="position-relative" style="z-index: 1;">
+    <h3 class="fw-bold mb-1">👋 Bienvenue, {{ username }}</h3>
+    <p class="mb-0 opacity-75">Tableau de bord administratif IST - ÉLISTUD EXAM</p>
+  </div>
+</div>
+
+<!-- Statistiques Mini -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card-mini shadow-sm border-0 text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+      <div class="stat-icon bg-white bg-opacity-25 shadow-sm">📚</div>
+      <div>
+        <div class="val text-white">{{ stats.total_promotions }}</div>
+        <div class="lab text-white opacity-75">Promotions</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card-mini shadow-sm border-0 text-white" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+      <div class="stat-icon bg-white bg-opacity-25 shadow-sm">👥</div>
+      <div>
+        <div class="val text-white">{{ stats.total_students }}</div>
+        <div class="lab text-white opacity-75">Étudiants</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card-mini shadow-sm border-0 text-white" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+      <div class="stat-icon bg-white bg-opacity-25 shadow-sm">✅</div>
+      <div>
+        <div class="val text-white">{{ stats.today_present or 0 }} / {{ stats.today_total or 0 }}</div>
+        <div class="lab text-white opacity-75">Présences du jour</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Statistiques de présence du jour -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center gap-3 flex-wrap">
+    <h5 class="mb-0 fw-bold text-dark">
+      📊 Présences d'aujourd'hui ({{ today_date }})
+      {% if today_session_label %}
+        <span class="badge bg-primary-subtle text-primary border ms-2">{{ today_session_label }}</span>
+      {% endif %}
+    </h5>
+    <div class="d-flex align-items-center gap-2">
+      <form method="get" action="{{ url_for('index') }}" class="d-flex align-items-center gap-2">
+        <label for="room_id" class="small text-muted mb-0">Local</label>
+        <select id="room_id" name="room_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Toutes</option>
+          {% for room in room_options %}
+            <option value="{{ room.id }}" {% if selected_room_id == room.id %}selected{% endif %}>{{ room.name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <span class="badge bg-light text-primary border px-3 py-2">Temps réel</span>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 x-small">
+        <thead class="bg-light text-muted">
+          <tr>
+            <th class="py-3">📚 Promotion</th>
+            <th class="py-3 text-center">👥 Total</th>
+            <th class="py-3 text-center">✅ Présents</th>
+            <th class="py-3 text-center">📊 Taux</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set ns = namespace(has_today_records=false) %}
+          {% if attendance_stats %}
+            {% for date_group in attendance_stats %}
+              {% if date_group.exam_date == today_date %}
+                {% set ns.has_today_records = true %}
+                {% for record in date_group.records %}
+                <tr>
+                  <td>{{ record.promotion_name }}</td>
+                  <td class="text-center"><span class="badge bg-secondary-subtle text-secondary">{{ record.total_students }}</span></td>
+                  <td class="text-center"><span class="badge bg-success-subtle text-success">{{ record.present_count }}</span></td>
+                  <td class="text-center">
+                    {% if record.total_students > 0 %}
+                      {% set percentage = ((record.present_count / record.total_students) * 100) | int %}
+                      <div class="d-flex align-items-center justify-content-center gap-2">
+                        <div class="progress w-100" style="height: 6px; max-width: 60px;">
+                          <div class="progress-bar bg-success" role="progressbar" style="width: {{ percentage }}%"></div>
+                        </div>
+                        <span class="fw-bold text-success">{{ percentage }}%</span>
+                      </div>
+                    {% else %}
+                      <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {% if not ns.has_today_records %}
+            <tr>
+              <td colspan="4" class="text-center py-5 text-muted italic">
+                <i class="bi bi-calendar-x display-6 d-block mb-3 opacity-25"></i>
+                {% if selected_room_id is not none %}
+                  Aucune séance d'examen prévue aujourd'hui pour ce local.
+                {% else %}
+                  Aucune séance d'examen prévue pour aujourd'hui.
+                {% endif %}
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Liens rapides Compacts -->
+<div class="row g-2 mb-4">
+    <div class="col-6 col-md-2">
+        <a href="{{ url_for('promotions') }}" class="btn btn-white h-100 w-100 py-3 shadow-sm border text-start d-flex align-items-center gap-2 px-2">
+            <span class="bg-primary-subtle text-primary rounded-circle p-2" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">📚</span>
+            <span class="fw-bold x-small">Promotions</span>
+        </a>
+    </div>
+    {% if session.get('is_admin') %}
+    <div class="col-6 col-md-2">
+        <a href="{{ url_for('manage_supervisor_assignments') }}" class="btn btn-white h-100 w-100 py-3 shadow-sm border text-start d-flex align-items-center gap-2 px-2">
+            <span class="bg-info-subtle text-info rounded-circle p-2" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">👥</span>
+            <span class="fw-bold x-small">Surveillants</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-2">
+        <a href="{{ url_for('exams') }}" class="btn btn-white h-100 w-100 py-3 shadow-sm border text-start d-flex align-items-center gap-2 px-2">
+            <span class="bg-warning-subtle text-warning rounded-circle p-2" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">📝</span>
+            <span class="fw-bold x-small">Examens</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-2">
+        <a href="{{ url_for('dispatch') }}" class="btn btn-white h-100 w-100 py-3 shadow-sm border text-start d-flex align-items-center gap-2 px-2">
+            <span class="bg-indigo-subtle text-indigo rounded-circle p-2" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">🎯</span>
+            <span class="fw-bold x-small">Affectations</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-2">
+        <a href="{{ url_for('system_info') }}" class="btn btn-white h-100 w-100 py-3 shadow-sm border text-start d-flex align-items-center gap-2 px-2">
+            <span class="bg-secondary-subtle text-secondary rounded-circle p-2" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">⚙️</span>
+            <span class="fw-bold x-small">Configuration</span>
+        </a>
+    </div>
+    {% endif %}
+    <div class="col-6 col-md-2">
+        <a href="{{ url_for('logout') }}" class="btn btn-white h-100 w-100 py-3 shadow-sm border text-start d-flex align-items-center gap-2 px-2 text-danger">
+            <span class="bg-danger-subtle text-danger rounded-circle p-2" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">🚪</span>
+            <span class="fw-bold x-small">Déconnexion</span>
+        </a>
+    </div>
+</div>
+
+<style>
+    .btn-white { background: #fff; color: #333; }
+    .btn-white:hover { background: #f8f9fa; border-color: var(--primary); color: var(--primary); }
+    .bg-primary-subtle { background-color: rgba(var(--primary-rgb), 0.1); }
+    .bg-info-subtle { background-color: rgba(13, 202, 240, 0.1); }
+    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1); }
+    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.1); }
+    .bg-indigo-subtle { background-color: rgba(102, 16, 242, 0.1); }
+    .text-indigo { color: #6610f2; }
+    .x-small { font-size: 0.8rem; }
+</style>
+{% endblock %}

@@ -1,0 +1,338 @@
+{% extends 'base.html' %}
+
+{% block title %}Reconnaissance Étudiants en Ordre - Chef de Section{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1 class="h3"><i class="fas fa-check-circle text-success"></i> Étudiants en Ordre de Paiement</h1>
+                <a href="{{ url_for('chef_section_dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Retour au Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques Rapides -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <h5 class="card-title">En Ordre</h5>
+                    <p class="h2 text-success">{{ en_ordre_count }}</p>
+                    <small class="text-muted">Étudiants avec paiement complet</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Total Étudiants</h5>
+                    <p class="h2 text-info">{{ total_students }}</p>
+                    <small class="text-muted">Dans votre section</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Taux de Paiement</h5>
+                    <p class="h2 text-warning">
+                        {% if total_students > 0 %}
+                            {{ "%.1f" | format((en_ordre_count / total_students * 100)) }}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </p>
+                    <small class="text-muted">Étudiants en ordre</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Actions</h5>
+                    <button class="btn btn-sm btn-primary" id="exportBtn">
+                        <i class="fas fa-download"></i> Exporter CSV
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h5 class="card-title mb-0"><i class="fas fa-filter"></i> Filtres</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-6">
+                    <label for="promotion" class="form-label">Promotion</label>
+                    <select class="form-select" id="promotion" name="promotion">
+                        <option value="">-- Toutes les promotions --</option>
+                        {% for promotion in promotions %}
+                            <option value="{{ promotion.id }}" {% if promotion.id|string == selected_promotion %}selected{% endif %}>
+                                {{ promotion.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="exam" class="form-label">Examen</label>
+                    <select class="form-select" id="exam" name="exam">
+                        <option value="">-- Tous les examens --</option>
+                        {% for exam in exams %}
+                            <option value="{{ exam.id }}" {% if exam.id|string == selected_exam %}selected{% endif %}>
+                                {{ exam.subject }} ({{ exam.date }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Appliquer les filtres
+                    </button>
+                    <a href="{{ url_for('chef_section_students_payment_status') }}" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i> Réinitialiser
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tableau des Étudiants -->
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0"><i class="fas fa-list"></i> Liste des Étudiants</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Matricule</th>
+                        <th>Nom Complet</th>
+                        <th>Email</th>
+                        <th>Promotion</th>
+                        <th>Examen</th>
+                        <th>Montant Payé</th>
+                        <th>Montant Requis</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if students %}
+                        {% set row_number = 0 %}
+                        {% for student in students %}
+                            {% set row_number = row_number + 1 %}
+                            <tr class="{% if student.payment_status == 'En ordre' %}table-success{% elif student.payment_status == 'Partiellement payé' %}table-warning{% else %}table-danger{% endif %}">
+                                <td><strong>{{ row_number }}</strong></td>
+                                <td><code>{{ student.matricule }}</code></td>
+                                <td>
+                                    <strong>{{ student.full_name }}</strong>
+                                </td>
+                                <td>
+                                    <a href="mailto:{{ student.email }}">{{ student.email }}</a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ student.promotion }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ student.subject }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <strong class="text-success">{{ "%.2f" | format(student.total_paid) }} FC</strong>
+                                </td>
+                                <td class="text-end">
+                                    <strong>{{ "%.2f" | format(student.required_amount) }} FC</strong>
+                                </td>
+                                <td>
+                                    {% if student.payment_status == 'En ordre' %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle"></i> En ordre
+                                        </span>
+                                    {% elif student.payment_status == 'Partiellement payé' %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-exclamation-circle"></i> Partiellement payé
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-times-circle"></i> Impayé
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                <i class="fas fa-inbox"></i> Aucun étudiant trouvé avec les critères sélectionnés
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-light text-muted">
+            <small>Total: <strong>{{ students|length }}</strong> enregistrements</small>
+        </div>
+    </div>
+
+    <!-- Résumé par Promotion -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-chart-bar"></i> Résumé par Promotion</h5>
+                </div>
+                <div id="summaryContainer" class="card-body">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal pour confirmation d'export -->
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Exporter la Liste</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Sélectionnez les étudiants à exporter:</p>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="exportOption" id="exportAll" value="all" checked>
+                    <label class="form-check-label" for="exportAll">
+                        Tous les étudiants visibles
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="exportOption" id="exportEnOrdre" value="en_ordre">
+                    <label class="form-check-label" for="exportEnOrdre">
+                        Uniquement les étudiants en ordre
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="confirmExportBtn">Exporter</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 0, 0, 0.02);
+    }
+    
+    .card {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        border: none;
+    }
+    
+    .badge {
+        padding: 0.5rem 0.75rem;
+        font-weight: 500;
+    }
+    
+    .badge-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Charger le résumé
+        loadPaymentSummary();
+        
+        // Export button
+        document.getElementById('exportBtn').addEventListener('click', function() {
+            const modal = new bootstrap.Modal(document.getElementById('exportModal'));
+            modal.show();
+        });
+        
+        document.getElementById('confirmExportBtn').addEventListener('click', function() {
+            const option = document.querySelector('input[name="exportOption"]:checked').value;
+            const params = new URLSearchParams(window.location.search);
+            
+            let url = "{{ url_for('api_export_students_en_ordre') }}?";
+            if (params.has('promotion')) url += "promotion=" + params.get('promotion') + "&";
+            if (params.has('exam')) url += "exam=" + params.get('exam') + "&";
+            
+            window.location.href = url;
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('exportModal'));
+            modal.hide();
+        });
+    });
+    
+    function loadPaymentSummary() {
+        fetch("{{ url_for('api_payment_summary') }}")
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    renderSummary(data.data);
+                }
+            })
+            .catch(error => console.error('Erreur:', error));
+    }
+    
+    function renderSummary(summary) {
+        const container = document.getElementById('summaryContainer');
+        
+        if (summary.length === 0) {
+            container.innerHTML = '<p class="text-muted text-center">Aucune promotion trouvée</p>';
+            return;
+        }
+        
+        let html = '<div class="row">';
+        
+        summary.forEach(item => {
+            const totalPaid = item.en_ordre || 0;
+            const totalStudents = item.total_students || 1;
+            const percentage = Math.round((totalPaid / totalStudents) * 100);
+            
+            html += `
+                <div class="col-md-6 mb-3">
+                    <div class="card border-0 bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title mb-3"><strong>${item.promotion}</strong></h6>
+                            <div class="mb-2">
+                                <small class="text-muted d-block">En ordre</small>
+                                <strong class="text-success">${item.en_ordre || 0} / ${item.total_students || 0}</strong>
+                            </div>
+                            <div class="progress mb-2" style="height: 10px;">
+                                <div class="progress-bar bg-success" style="width: ${percentage}%"></div>
+                            </div>
+                            <small class="text-muted">${percentage}% de paiement</small>
+                            <div class="mt-2 pt-2 border-top">
+                                <small class="text-muted d-block">Partiellement: <span class="badge bg-warning">${item.partial || 0}</span></small>
+                                <small class="text-muted d-block">Impayés: <span class="badge bg-danger">${item.unpaid || 0}</span></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        container.innerHTML = html;
+    }
+</script>
+
+{% endblock %}

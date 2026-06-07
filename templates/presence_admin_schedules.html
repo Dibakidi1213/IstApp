@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+  .day-group {
+    margin-bottom: 2rem;
+  }
+  
+  .day-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-weight: 600;
+  }
+  
+  .schedule-card {
+    background: white;
+    border-left: 4px solid #667eea;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .schedule-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+    gap: 1rem;
+    align-items: center;
+  }
+  
+  .schedule-field {
+    font-size: 0.95rem;
+  }
+  
+  .schedule-field label {
+    display: block;
+    font-size: 0.8rem;
+    color: #6c757d;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+  
+  .schedule-field strong {
+    display: block;
+    color: #212529;
+  }
+  
+  .attendance-badge {
+    background: #e7f3ff;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    border-left: 3px solid #0d6efd;
+  }
+  
+  @media (max-width: 1200px) {
+    .schedule-info {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+
+<div class="container-fluid">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h1 class="mb-2">📅 Gestion des Horaires de Cours - Admin</h1>
+      <p class="text-muted">Consultez et gerez tous les horaires de cours avec le nombre de présences</p>
+    </div>
+  </div>
+
+  <!-- Info stats -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <div class="alert alert-info">
+        📊 <strong>{{ schedules|length }}</strong> horaires de cours au total
+      </div>
+    </div>
+  </div>
+
+  <!-- Horaires groupés par jour -->
+  {% if schedules %}
+    {% set current_day = None %}
+    {% for schedule in schedules %}
+      
+      {% if schedule.day_of_week != current_day %}
+        {% if current_day != None %}</div>{% endif %}
+        {% set day_names = {0: '🌙 Lundi', 1: '🌤️ Mardi', 2: '☁️ Mercredi', 3: '⛅ Jeudi', 4: '🌞 Vendredi', 5: '🌻 Samedi', 6: '😴 Dimanche'} %}
+        <div class="day-group">
+          <div class="day-header">
+            {{ day_names.get(schedule.day_of_week, 'Jour inconnu') }}
+          </div>
+          {% set current_day = schedule.day_of_week %}
+      {% endif %}
+
+      <div class="schedule-card">
+        <div class="schedule-info">
+          <div class="schedule-field">
+            <label>📚 Matière</label>
+            <strong>{{ schedule.subject_name }}</strong>
+          </div>
+          
+          <div class="schedule-field">
+            <label>👥 Promotion</label>
+            <strong>{{ schedule.promotion_name }}</strong>
+          </div>
+          
+          <div class="schedule-field">
+            <label>👨‍🏫 Enseignant</label>
+            <strong>{{ schedule.teacher_name }}</strong>
+          </div>
+          
+          <div class="schedule-field">
+            <label>🏠 Salle</label>
+            <strong>{{ schedule.room_name }}</strong>
+          </div>
+          
+          <div class="schedule-field">
+            <label>⏰ Horaire</label>
+            <strong>{{ schedule.start_time }} - {{ schedule.end_time }}</strong>
+          </div>
+        </div>
+        
+        <!-- Deuxième ligne: présences et actions -->
+        <div style="border-top: 1px solid #e9ecef; margin-top: 1rem; padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+          <div class="attendance-badge">
+            <span style="font-size: 0.9rem; color: #0d6efd; font-weight: 600;">
+              📝 {{ schedule.attendance_count }} présence{% if schedule.attendance_count != 1 %}s{% endif %}
+            </span>
+          </div>
+          
+          <form method="POST" action="{{ url_for('presence.admin_list_schedules') }}" style="display: inline;">
+            <input type="hidden" name="schedule_id" value="{{ schedule.id }}">
+            <button type="submit" class="btn btn-sm btn-danger" 
+                    name="action" value="delete"
+                    onclick="return confirm('Êtes-vous sûr de vouloir supprimer cet horaire?')">
+              🗑️ Supprimer
+            </button>
+          </form>
+        </div>
+      </div>
+      
+    {% endfor %}
+    </div><!-- Fermeture du dernier day-group -->
+  {% else %}
+  <div class="row">
+    <div class="col-md-12">
+      <div class="alert alert-warning">
+        📭 Aucun horaire de cours enregistré.
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Boutons de retour -->
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <a href="{{ url_for('presence.admin_presence_dashboard') }}" class="btn btn-outline-secondary">
+        ⬅️ Retour Dashboard Admin
+      </a>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

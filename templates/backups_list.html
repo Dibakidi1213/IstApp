@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card p-3">
+  <h4 class="mb-3">Sauvegardes de la base</h4>
+  <p class="text-muted">Téléchargez une sauvegarde récente ou laissez le système gérer la rétention automatique.</p>
+
+  {% if files %}
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>Fichier</th>
+          <th>Taille</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in files %}
+        <tr>
+          <td>{{ f.name }}</td>
+          <td>{{ (f.size/1024)|round(1) }} KB</td>
+          <td>{{ f.mtime }}</td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('download_backup', filename=f.name) }}">Télécharger</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-muted">Aucune sauvegarde trouvée.</div>
+  {% endif %}
+</div>
+{% endblock %}

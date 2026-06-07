@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="card-header bg-primary text-white p-4 border-0">
+                <h4 class="fw-bold mb-0"><i class="bi bi-pencil-square me-2"></i> Publier une nouvelle</h4>
+            </div>
+            <div class="card-body p-4 p-lg-5">
+                <form method="post">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-muted small uppercase">Titre de la publication</label>
+                        <input type="text" name="title" class="form-control form-control-lg border-2" placeholder="Ex: Communiqué relatif aux frais d'enrôlement" required>
+                    </div>
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-muted small uppercase">Type de contenu</label>
+                            <select name="type" class="form-select border-2" required>
+                                <option value="communique" selected>📢 Communiqué</option>
+                                <option value="publication">📚 Publication Académique</option>
+                                <option value="sujet">💡 Sujet d'intérêt</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-muted small uppercase">Ciblage (Optionnel)</label>
+                            <select name="target_promotion_id" class="form-select border-2 mb-2">
+                                <option value="">-- Toutes les Promotions --</option>
+                                {% for p in promotions %}
+                                <option value="{{ p.id }}">Promotion: {{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="target_section_id" class="form-select border-2">
+                                <option value="">-- Toutes les Sections --</option>
+                                {% for s in sections %}
+                                <option value="{{ s.id }}">Section: {{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text x-small">Laissez vide pour une diffusion générale à tout l'institut.</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-muted small uppercase">Contenu de la publication</label>
+                        <textarea name="content" class="form-control border-2" rows="12" placeholder="Rédigez votre message ici..." required></textarea>
+                        <div class="form-text small">Vous pouvez utiliser des retours à la ligne pour aérer le texte.</div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-4 border-top">
+                        <a href="{{ url_for('manage_news') }}" class="btn btn-light px-4 fw-bold text-muted">Annuler</a>
+                        <button type="submit" class="btn btn-primary px-5 py-2 fw-bold shadow-sm">
+                            Publier maintenant <i class="bi bi-send-fill ms-2"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-label.uppercase {
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+</style>
+{% endblock %}

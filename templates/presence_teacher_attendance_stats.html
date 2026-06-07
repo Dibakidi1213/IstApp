@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Statistiques Présence - {{ schedule.subject_name }}{% endblock %}
+
+{% block content %}
+<style>
+  .student-stat-card {
+    border-left: 4px solid;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: 4px;
+    background: white;
+  }
+  
+  .stat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 0.75rem;
+  }
+  
+  .stat-name {
+    font-weight: 600;
+  }
+  
+  .stat-matricule {
+    color: #6c757d;
+    font-size: 0.9rem;
+  }
+  
+  .stat-badges {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  
+  .stat-badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-align: center;
+    flex: 1;
+    min-width: 80px;
+  }
+  
+  .badge-present {
+    background: #d4edda;
+    color: #155724;
+  }
+  
+  .badge-absent {
+    background: #f8d7da;
+    color: #721c24;
+  }
+  
+  .badge-late {
+    background: #fff3cd;
+    color: #856404;
+  }
+  
+  .badge-sick {
+    background: #cfe2ff;
+    color: #084298;
+  }
+  
+  .stat-rate {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  
+  .rate-excellent {
+    background: #d4edda;
+    color: #155724;
+  }
+  
+  .rate-good {
+    background: #d1ecf1;
+    color: #0c5460;
+  }
+  
+  .rate-warning {
+    background: #fff3cd;
+    color: #856404;
+  }
+  
+  .rate-danger {
+    background: #f8d7da;
+    color: #721c24;
+  }
+  
+  .course-header {
+    background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+  }
+  
+  .header-detail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  
+  .header-item {
+    background: rgba(255,255,255,0.2);
+    padding: 0.75rem;
+    border-radius: 4px;
+  }
+  
+  .filter-section {
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+  }
+</style>
+
+<div class="container-fluid mt-4">
+  <!-- En-tête -->
+  <div class="course-header">
+    <h2>{{ schedule.subject_name }}</h2>
+    <p class="mb-0">📊 Statistiques de Présence par Étudiant</p>
+    <div class="header-detail">
+      <div class="header-item">
+        <strong>📚 Promotion</strong><br>{{ schedule.promotion_name }}
+      </div>
+      <div class="header-item">
+        <strong>👥 Étudiants</strong><br>{{ student_stats|length }}
+      </div>
+      <div class="header-item">
+        <strong>📅 Données</strong><br>Cumulatives
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtres et Actions -->
+  <div class="filter-section">
+    <div class="row align-items-center">
+      <div class="col-md-8">
+        <input type="text" id="searchInput" class="form-control" placeholder="🔍 Rechercher par nom ou matricule...">
+      </div>
+      <div class="col-md-4">
+        <div class="btn-group d-grid gap-2" role="group">
+          <a href="{{ url_for('presence.teacher_record_attendance', schedule_id=schedule.id) }}" class="btn btn-primary">
+            ✏️ Prendre Présence
+          </a>
+          <a href="{{ url_for('presence.teacher_dashboard') }}" class="btn btn-secondary">
+            ← Retour
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistiques par Étudiant -->
+  <div class="row">
+    <div class="col-md-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">📈 Détail des Présences</h5>
+        </div>
+        <div class="card-body p-0">
+          {% if student_stats %}
+            {% for stat in student_stats %}
+            <div class="student-stat-card" style="border-left-color: {% if stat.total_sessions == 0 %}#6c757d{% elif (stat.present_count / stat.total_sessions * 100) >= 80 %}#198754{% elif (stat.present_count / stat.total_sessions * 100) >= 50 %}#ffc107{% else %}#dc3545{% endif %}">
+              <div class="stat-header">
+                <div>
+                  <div class="stat-name">{{ stat.full_name }}</div>
+                  <div class="stat-matricule">Matricule: {{ stat.matricule }}</div>
+                </div>
+                {% if stat.total_sessions > 0 %}
+                  {% set rate = (stat.present_count / stat.total_sessions * 100) %}
+                  <span class="stat-rate {% if rate >= 80 %}rate-excellent{% elif rate >= 50 %}rate-warning{% else %}rate-danger{% endif %}">
+                    {{ '%.1f'|format(rate) }}%
+                  </span>
+                {% else %}
+                  <span class="stat-rate rate-warning">N/A</span>
+                {% endif %}
+              </div>
+              
+              <div class="stat-badges">
+                <div class="stat-badge badge-present">
+                  <div class="fw-bold">{{ stat.present_count or 0 }}</div>
+                  <small>Présent</small>
+                </div>
+                <div class="stat-badge badge-absent">
+                  <div class="fw-bold">{{ stat.absent_count or 0 }}</div>
+                  <small>Absent</small>
+                </div>
+                <div class="stat-badge badge-late">
+                  <div class="fw-bold">{{ stat.late_count or 0 }}</div>
+                  <small>Retard</small>
+                </div>
+                <div class="stat-badge badge-sick">
+                  <div class="fw-bold">{{ stat.sick_count or 0 }}</div>
+                  <small>Malade</small>
+                </div>
+                <div class="stat-badge" style="background: #e9ecef; color: #495057;">
+                  <div class="fw-bold">{{ stat.total_sessions or 0 }}</div>
+                  <small>Total</small>
+                </div>
+              </div>
+              
+              {% if stat.attendance_history %}
+              <div class="mt-2" style="font-size: 0.85rem; color: #6c757d;">
+                <details>
+                  <summary style="cursor: pointer; color: #0d6efd; font-weight: 600;">
+                    📝 Historique complet
+                  </summary>
+                  <div style="padding: 0.75rem 0; margin-top: 0.5rem; border-top: 1px solid #e9ecef;">
+                    {{ stat.attendance_history }}
+                  </div>
+                </details>
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="alert alert-info m-3">
+              <strong>ℹ️ Aucune donnée</strong>
+              <p>Aucune présence n'a été enregistrée pour ce cours. Cliquez sur "Prendre Présence" pour enregistrer les présences.</p>
+            </div>
+          
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Résumé Global -->
+  {% if student_stats %}
+  <div class="row mt-4">
+    <div class="col-md-3">
+      <div class="card text-center">
+        <div class="card-body">
+          <h6 class="text-muted">Taux Présence Moyen</h6>
+          {% set total_present = student_stats|map(attribute='present_count')|sum %}
+          {% set total_sessions_all = student_stats|map(attribute='total_sessions')|sum %}
+          <h2 class="text-{{ 'success' if (total_present / total_sessions_all * 100) >= 80 else 'warning' if (total_present / total_sessions_all * 100) >= 50 else 'danger' }}">
+            {{ '%.1f'|format((total_present / total_sessions_all * 100) if total_sessions_all > 0 else 0) }}%
+          </h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center">
+        <div class="card-body">
+          <h6 class="text-muted">Meilleure Assiduité</h6>
+          {% set best_student = student_stats | sort(attribute='present_count', reverse=true) | first %}
+          <h6 class="text-success">{{ best_student.full_name }}</h6>
+          <p class="text-muted mb-0">{{ best_student.present_count }} présences</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center">
+        <div class="card-body">
+          <h6 class="text-muted">Plus d'Absences</h6>
+          {% set worst_student = student_stats | sort(attribute='absent_count', reverse=true) | first %}
+          <h6 class="text-danger">{{ worst_student.full_name }}</h6>
+          <p class="text-muted mb-0">{{ worst_student.absent_count }} absences</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card text-center">
+        <div class="card-body">
+          <h6 class="text-muted">Malades</h6>
+          {% set total_sick = student_stats|map(attribute='sick_count')|sum %}
+          <h2 class="text-info">{{ total_sick }}</h2>
+          <p class="text-muted mb-0">Absences justifiées</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  // Recherche et filtrage
+  document.getElementById('searchInput').addEventListener('keyup', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    document.querySelectorAll('.student-stat-card').forEach(card => {
+      const name = card.querySelector('.stat-name').textContent.toLowerCase();
+      const matricule = card.querySelector('.stat-matricule').textContent.toLowerCase();
+      
+      if (name.includes(searchTerm) || matricule.includes(searchTerm)) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  });
+</script>
+{% endblock %}

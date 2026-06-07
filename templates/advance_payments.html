@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Paiements des avances</h4>
+    <a href="#add-payment" class="btn btn-sm btn-primary">Enregistrer un paiement</a>
+  </div>
+
+  <div class="mb-3">
+    <form method="post" class="row g-2">
+      <input type="hidden" name="action" value="add_payment">
+      <div class="col-md-4">
+        <label class="form-label">Surveillant</label>
+        <select name="supervisor_id" class="form-select" required>
+          <option value="">-- Choisir --</option>
+          {% for s in supervisors %}
+          <option value="{{ s.id }}">{{ s.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Montant</label>
+        <input type="number" step="0.01" name="amount" class="form-control" required>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Devise</label>
+        <input type="text" name="currency" class="form-control" value="CDF">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Notes</label>
+        <input type="text" name="notes" class="form-control">
+      </div>
+      <div class="col-md-1 d-flex align-items-end">
+        <button type="submit" class="btn btn-success">Payer</button>
+      </div>
+    </form>
+  </div>
+
+  {% if payments %}
+  <div class="table-responsive">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Surveillant</th>
+          <th>Montant</th>
+          <th>Date</th>
+          <th>Par</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.id }}</td>
+          <td>{{ p.username }}</td>
+          <td>{{ "{:,.0f}".format(p.amount) }} {{ p.currency or 'CDF' }}</td>
+          <td>{{ p.payment_date }}</td>
+          <td>{{ p.paid_by_name or '' }}</td>
+          <td>{{ p.notes or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-muted">Aucun paiement d'avance enregistré pour l'instant.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Enseignant{% endblock %}
+
+{% block content %}
+<style>
+  .schedule-card {
+    border-left: 4px solid #0d6efd;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .schedule-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, transparent 0%, rgba(13, 110, 253, 0.05) 100%);
+    pointer-events: none;
+  }
+  
+  .schedule-info {
+    position: relative;
+    z-index: 1;
+  }
+  
+  .stat-mini {
+    padding: 0.5rem;
+    text-align: center;
+    border-radius: 4px;
+    font-size: 0.9rem;
+  }
+  
+  .stat-present {
+    background: #d4edda;
+    color: #155724;
+  }
+  
+  .stat-absent {
+    background: #f8d7da;
+    color: #721c24;
+  }
+  
+  .stat-late {
+    background: #fff3cd;
+    color: #856404;
+  }
+  
+  .stat-sick {
+    background: #cfe2ff;
+    color: #084298;
+  }
+  
+  .day-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    background: #f0f0f0;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-right: 0.5rem;
+  }
+  
+  .time-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    background: #e7f3ff;
+    border-radius: 4px;
+    color: #0066cc;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+</style>
+
+<div class="container-fluid mt-4">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h1 class="mb-2">🎓 Dashboard Enseignant</h1>
+      <p class="text-muted">Bienvenue {{ teacher.username }} - Gestion de vos cours et présences</p>
+      <hr>
+    </div>
+  </div>
+
+  <!-- Statistiques Globales -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Mes Cours</h6>
+          <h2 class="text-primary">{{ my_schedules|length }}</h2>
+          <small>Cours actifs</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Étudiants</h6>
+          <h2 class="text-success">{{ total_students }}</h2>
+          <small>Total identifiés</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Présences</h6>
+          <h2 class="text-info">{{ total_attendance }}</h2>
+          <small>Enregistrées</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <h6 class="text-muted">Taux Présence</h6>
+          <h2 class="text-{{ 'success' if overall_rate >= 80 else 'warning' if overall_rate >= 50 else 'danger' }}">{{ overall_rate }}%</h2>
+          <small>Global</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mes Cours -->
+  <div class="row">
+    <div class="col-md-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">📚 Mes Cours et Horaires</h5>
+        </div>
+        <div class="card-body">
+          {% if my_schedules %}
+            <div class="row">
+              {% for schedule in my_schedules %}
+              <div class="col-md-6 mb-3">
+                <div class="card schedule-card h-100">
+                  <div class="card-body schedule-info">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                      <div>
+                        <h6 class="card-subtitle mb-1">
+                          <strong>{{ schedule.subject_name }}</strong>
+                        </h6>
+                        <p class="text-muted mb-1" style="font-size: 0.9rem;">
+                          📍 {{ schedule.room_name }} | 👥 {{ schedule.promotion_name }}
+                        </p>
+                      </div>
+                      {% if schedule.is_active %}
+                      <span class="badge bg-success">Actif</span>
+                      {% else %}
+                      <span class="badge bg-secondary">Inactif</span>
+                      {% endif %}
+                    </div>
+
+                    <!-- Jour et Heure -->
+                    <div class="mb-2">
+                      <span class="day-badge">{% if schedule.day_of_week == 'Lundi' %}🅻{% elif schedule.day_of_week == 'Mardi' %}Ⓜ{% elif schedule.day_of_week == 'Mercredi' %}Ⓜ{% elif schedule.day_of_week == 'Jeudi' %}Ⓙ{% elif schedule.day_of_week == 'Vendredi' %}Ⓥ{% elif schedule.day_of_week == 'Samedi' %}Ⓢ{% endif %} {{ schedule.day_of_week }}</span>
+                      <span class="time-badge">{% if schedule.start_time %}{{ schedule.start_time[:5] }}{% endif %} - {% if schedule.end_time %}{{ schedule.end_time[:5] }}{% endif %}</span>
+                    </div>
+
+                    <!-- Statistiques Mini -->
+                    <div class="row g-1 mb-3">
+                      <div class="col-6">
+                        <div class="stat-mini stat-present">
+                          <div class="fw-bold">{{ schedule.present_count or 0 }}</div>
+                          <small>Présents</small>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="stat-mini stat-absent">
+                          <div class="fw-bold">{{ schedule.absent_count or 0 }}</div>
+                          <small>Absents</small>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="stat-mini stat-late">
+                          <div class="fw-bold">{{ schedule.late_count or 0 }}</div>
+                          <small>Retard</small>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="stat-mini stat-sick">
+                          <div class="fw-bold">{{ schedule.sick_count or 0 }}</div>
+                          <small>Malade</small>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="btn-group d-grid gap-2" role="group">
+                      <a href="{{ url_for('presence.teacher_record_attendance', schedule_id=schedule.id) }}" class="btn btn-primary btn-sm">
+                        ✏️ Prendre la Présence
+                      </a>
+                      <a href="{{ url_for('presence.teacher_attendance_stats', schedule_id=schedule.id) }}" class="btn btn-info btn-sm">
+                        📊 Voir Statistiques
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="alert alert-info" role="alert">
+              <strong>ℹ️ Aucun cours assigné</strong>
+              <p>Vous n'avez pas de cours assigné. Contactez l'administrateur pour être assigné à des cours.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions Rapides -->
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <a href="{{ url_for('presence.my_attendance') }}" class="btn btn-outline-secondary">
+        👤 Ma Présence Personnelle
+      </a>
+      <a href="{{ url_for('home') }}" class="btn btn-outline-secondary">
+        ← Retour au Dashboard Principal
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

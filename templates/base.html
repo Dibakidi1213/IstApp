@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IST_ÉLISTUD EXAM</title>
+    <link rel="icon" href="{{ url_for('static', filename='images/logo.png') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/logo.png') }}">
+    <link rel="mask-icon" href="{{ url_for('static', filename='images/logo.png') }}" color="#0d6efd">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=1.0.6">
+    <style>
+        body {
+            zoom: 85%;
+            background-image: url("{{ url_for('static', filename='images/logo.png') }}");
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-attachment: fixed;
+            background-size: 40% auto;
+            padding-top: 85px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(248, 250, 252, 0.96);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                background-size: 150px auto;
+                padding-top: 70px;
+            }
+        }
+
+        .navbar-brand img {
+            transition: transform 0.3s ease;
+        }
+
+        .navbar-brand:hover img {
+            transform: rotate(10deg) scale(1.1);
+        }
+
+        .nowrap-date,
+        .nowrap-text {
+            white-space: nowrap;
+        }
+
+        .no-break {
+            white-space: nowrap;
+        }
+
+        /* Améliore la visibilité des badges à fond coloré */
+        .badge {
+            font-weight: 700 !important;
+        }
+
+        /* Enforce high-contrast text and background for light/pastel theme */
+        .badge.bg-primary,
+        .badge.bg-primary-subtle {
+            background-color: #eff6ff !important;
+            color: #1e40af !important; /* Dark blue */
+        }
+
+        .badge.bg-success,
+        .badge.bg-success-subtle {
+            background-color: #ecfdf5 !important;
+            color: #065f46 !important; /* Dark green */
+        }
+
+        .badge.bg-danger,
+        .badge.bg-danger-subtle {
+            background-color: #fef2f2 !important;
+            color: #991b1b !important; /* Dark red */
+        }
+
+        .badge.bg-warning,
+        .badge.bg-warning-subtle {
+            background-color: #fffbeb !important;
+            color: #92400e !important; /* Dark orange/brown */
+        }
+
+        .badge.bg-info,
+        .badge.bg-info-subtle {
+            background-color: #f0f9ff !important;
+            color: #075985 !important; /* Dark cyan */
+        }
+
+        .badge.bg-light {
+            background-color: #f8fafc !important;
+            color: #1e293b !important; /* Dark grey */
+            border: 1px solid #e2e8f0 !important;
+        }
+
+        .badge.bg-secondary,
+        .badge.bg-secondary-subtle {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+        }
+
+        .badge.bg-dark {
+            background-color: #0f172a !important;
+            color: #ffffff !important;
+        }
+
+        /* Surcharge globale pour forcer le texte sombre à devenir clair en mode sombre */
+        html[data-theme="dark"] .text-dark {
+            color: #f8fafc !important;
+        }
+        html[data-theme="dark"] .text-dark-emphasis {
+            color: #cbd5e1 !important;
+        }
+    </style>
+
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light d-print-none">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('home') }}">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo"
+                    style="height: 40px; margin-right: 10px;">
+                IST_ÉLISTUD EXAM
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav me-auto">
+                    {% if session.get('is_admin') %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('index') }}">📊 Tableau de bord</a>
+                    </li>
+
+                    <!-- Gestion de Base Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            📋 Gestion
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('sections') }}"><span
+                                        class="me-2">🏢</span>Sections</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('promotions') }}"><span
+                                        class="me-2">📚</span>Promotions</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item" href="{{ url_for('assign_students_to_percepteur') }}"><span
+                                        class="me-2">🎯</span>Affecter étudiants → Percepteurs</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li class="dropdown-header">📥 Importation</li>
+                            <li><a class="dropdown-item" href="{{ url_for('upload_students') }}"><span
+                                        class="me-2">📂</span>Importation Étudiants</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li class="dropdown-header">🏠 Locaux & Surveillants</li>
+                            <li><a class="dropdown-item" href="{{ url_for('rooms') }}"><span
+                                        class="me-2">🏠</span>Gestion des Locaux</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('manage_supervisor_assignments') }}"><span
+                                        class="me-2">👨‍💼</span>Gestion Surveillants</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Sessions Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            📝 Sessions
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('exams') }}"><span
+                                        class="me-2">📝</span>Sessions</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('exam_periods') }}"><span
+                                        class="me-2">📅</span>Périodes</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('manage_schedules') }}"><span
+                                        class="me-2">⏰</span>Horaires</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Finances Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            💶 Finances
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li class="dropdown-header">💰 Gestion des Frais</li>
+                            {% if can_collect_fees %}
+                            <li><a class="dropdown-item" href="{{ url_for('frais.paiement_form') }}"><span
+                                         class="me-2">💸</span>Saisir Paiement</a></li>
+                            {% endif %}
+                            {% if can_collect_exams %}
+                            <li><a class="dropdown-item" href="{{ url_for('enrollment_payment') }}"><span
+                                         class="me-2">📝</span>Saisir Enrôlement (Sessions)</a></li>
+                            {% endif %}
+                            {% if session.get('is_admin') or session.get('is_agent_percepteur') or can_collect_fees %}
+                            <li><a class="dropdown-item" href="{{ url_for('frais.rapport_solvabilite') }}"><span
+                                         class="me-2">📊</span>Rapport Solvabilité</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('eligibility_report') }}"><span
+                                         class="me-2">🎯</span>Situation Éligibilité Examens</a></li>
+                            {% endif %}
+                            {% if session.get('is_admin') %}
+                            <li><a class="dropdown-item" href="{{ url_for('frais.manage_types') }}"><span
+                                        class="me-2">⚙️</span>Config. Types de Frais</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('frais.manage_agents') }}"><span
+                                        class="me-2">👥</span>Gestion des Agents</a></li>
+                            {% endif %}
+                            <!-- Locaux & Surveillants moved to Gestion menu -->
+                        </ul>
+                    </li>
+
+                    <!-- Opérations Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            ⚙️ Opérations
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('dispatch') }}"><span
+                                        class="me-2">🎯</span>Affectation</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('centralized_presence') }}"><span
+                                        class="me-2">📊</span>Présences Centralisées</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('messages') }}"><span
+                                        class="me-2">💬</span>Communications</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Nouvelles Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            📰 Nouvelles
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item"
+                                    href="{{ url_for('view_news', news_type='communiques') }}"><span
+                                        class="me-2">📢</span>Communiqués</a></li>
+                            <li><a class="dropdown-item"
+                                    href="{{ url_for('view_news', news_type='publications') }}"><span
+                                        class="me-2">📚</span>Publications</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('view_news', news_type='sujets') }}"><span
+                                        class="me-2">💡</span>Sujets intéressants</a></li>
+                            {% if session.get('is_admin') %}
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item text-primary fw-bold" href="{{ url_for('manage_news') }}"><span
+                                        class="me-2">⚙️</span>Gérer Nouvelles</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+
+
+
+                    {% elif session.get('is_academique') %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('academique_dashboard') }}">📊 Tableau de
+                            bord</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            📈 Gestion Académique
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('academique_students_payment') }}"><span
+                                        class="me-2">💳</span>Paiements étudiants</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('academique_attendance_stats') }}"><span
+                                        class="me-2">📊</span>Stats présence</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('academique_schedules') }}"><span
+                                        class="me-2">⏰</span>Horaires</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('academique_assignments') }}"><span
+                                        class="me-2">👥</span>Affectations</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('academique_attendance_detail') }}"><span
+                                        class="me-2">✓</span>Détail présence</a></li>
+                        </ul>
+                    </li>
+                    {% elif session.get('is_student') %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            Menu Profil
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('student_edit_profile') }}">Modifier mon
+                                    profil</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('student_dashboard') }}#photo-profile">Changer
+                                    la photo</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('change_password') }}">Changer le mot de
+                                    passe</a></li>
+                        </ul>
+                    </li>
+                    {% elif session.get('is_dg') %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('dg_dashboard') }}">📊 Tableau de bord DG</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('frais.rapport_solvabilite') }}">💰 Finances</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('eligibility_report') }}">🎯 Éligibilité</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('centralized_presence') }}">📊 Présences</a></li>
+                    {% elif session.get('is_chef_section') %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('chef_section_dashboard') }}">Tableau de
+                            bord</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('manage_schedules') }}">Horaires</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('chef_section_derogations') }}">📄 Dérogations</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/chef-section/presence-stats">Présence locaux</a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('messages') }}">Messages</a></li>
+                    {% elif session.get('is_teacher') or session.get('is_supervisor') %}
+                    <!-- Menu pour Enseignants/Surveillants -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            📅 Présence & Surveillance
+                        </a>
+                        <ul class="dropdown-menu">
+                            {% if session.get('is_teacher') or session.get('can_be_teacher') %}
+                            <li class="dropdown-header">👨‍🏫 Titulaire du Cours</li>
+                            <li><a class="dropdown-item" href="{{ url_for('presence.teacher_dashboard') }}"><span
+                                        class="me-2">📊</span>Tableau de Bord Cours</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('presence.record_attendance') }}"><span
+                                        class="me-2">✓</span>Pointer Présence Étudiants</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('presence.my_attendance') }}"><span
+                                        class="me-2">📋</span>Historique Présences</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            {% endif %}
+                            {% if session.get('is_supervisor') %}
+                            <li class="dropdown-header">👁️ Surveillant d'Examen</li>
+                            <li><a class="dropdown-item" href="{{ url_for('supervisor_dashboard') }}"><span
+                                        class="me-2">📊</span>Tableau de Bord Surveillance</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('supervision_reports_list') }}"><span
+                                        class="me-2">📝</span>Procès-Verbaux</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('supervisor_derogations') }}"><span
+                                        class="me-2">📄</span>Demandes de dérogation</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('messages') }}"><span
+                                        class="me-2">💬</span>Messagerie</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    {% elif session.get('is_controleur') %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('controleur_scan_qr') }}">📱 Scan QR</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('controleur_search_students') }}">🔍 Recherche
+                            Étudiants</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('controleur_derogations') }}">📄 Dérogations</a>
+                    </li>
+                    {% elif session.get('is_supervisor') %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('supervisor_dashboard') }}">Tableau de bord</a>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                <ul class="navbar-nav align-items-center">
+                    <li class="nav-item me-2">
+                        <button class="btn btn-link nav-link p-1" id="global-theme-toggle" title="Changer de mode" style="font-size: 1.15rem; border: none; background: none; text-decoration: none;">
+                            🌙
+                        </button>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            {{ session.get('username', 'Utilisateur') }}
+                            {% if session.get('is_student') %}
+                            <span class="text-muted"> · Étudiant</span>
+                            {% elif session.get('is_dg') %}
+                            <span class="text-muted"> · DG</span>
+                            {% elif session.get('is_admin') %}
+                            <span class="text-muted"> · Admin</span>
+                            {% elif session.get('is_academique') %}
+                            <span class="text-muted"> · Académique</span>
+                            {% elif session.get('is_controleur') %}
+                            <span class="text-muted"> · Contrôleur</span>
+                            {% elif session.get('is_supervisor') %}
+                            <span class="text-muted"> · Surveillant</span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('edit_profile') }}">👤 Mon Profil</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('change_password') }}">Changer mot de
+                                    passe</a></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">Déconnexion</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show border-0 shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                {% if category == 'success' %}
+                <span class="me-2">✅</span>
+                {% elif category == 'danger' %}
+                <span class="me-2">❌</span>
+                {% elif category == 'warning' %}
+                <span class="me-2">⚠️</span>
+                {% else %}
+                <span class="me-2">ℹ️</span>
+                {% endif %}
+                <div>{{ message }}</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="text-center text-muted py-4 mt-5">
+        <div class="container">
+            <hr class="mb-4 opacity-25">
+            <p class="mb-0 fw-bold">© {{ now.year if now else '2026' }} IST de Mbanza-Ngungu</p>
+            <small>&copy; 2025 IST_ÉLISTUD EXAM · Version 1.1 · Tous droits réservés</small>
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Les alertes ne disparaissent plus automatiquement
+
+        function markAllNotificationsRead() {
+            fetch('/notifications/mark_all_read', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Erreur lors de la mise à jour');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Erreur de réseau');
+                });
+        }
+
+        // Fonction globale pour les confirmations avec Logo ISTA GM
+        function confirmSubmission(event, message, confirmButtonText = 'Oui, confirmer') {
+            event.preventDefault(); // Empêcher la soumission immédiate
+            const form = event.target; // Le formulaire à soumettre
+
+            Swal.fire({
+                title: 'IST_ÉLISTUD EXAM',
+                text: message,
+                imageUrl: "{{ url_for('static', filename='images/logo.png') }}",
+                imageWidth: 80,
+                imageHeight: 80,
+                imageAlt: 'Logo IST_ÉLISTUD EXAM',
+                showCancelButton: true,
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#d33',
+                confirmButtonText: confirmButtonText,
+                cancelButtonText: 'Annuler'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit(); // Soumettre le formulaire manuellement si confirmé
+                }
+            });
+
+            return false; // Toujours retourner false pour le handler onsubmit
+        }
+
+        // Confirmation + demande du mot de passe administrateur
+        function confirmSecretSubmission(event, message) {
+            event.preventDefault();
+            const form = event.target;
+            Swal.fire({
+                title: 'IST Mbanza ngungu',
+                text: message,
+                input: 'password',
+                inputPlaceholder: 'Mot de passe administrateur',
+                inputAttributes: {
+                    autocapitalize: 'off',
+                    autocorrect: 'off'
+                },
+                showCancelButton: true,
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Confirmer',
+                cancelButtonText: 'Annuler',
+                imageUrl: "{{ url_for('static', filename='images/logo.png') }}",
+                imageWidth: 80,
+                imageHeight: 80,
+                imageAlt: 'Logo IST Mbanza ngungu',
+                preConfirm: (value) => {
+                    if (!value) {
+                        Swal.showValidationMessage('Le mot de passe est requis');
+                    }
+                    return value;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const pwd = result.value || '';
+                    const pwdField = form.querySelector('.admin-password-input');
+                    if (pwdField) pwdField.value = pwd;
+                    form.submit();
+                }
+            });
+            return false;
+        }
+    </script>
+
+    <!-- Notification sonore pour les messages -->
+    <script>
+        let lastUnreadCount = 0;
+        let notificationEnabled = true;
+
+        // Créer un son de notification simple
+        function playNotificationSound() {
+            if (!notificationEnabled) return;
+
+            // Utiliser l'API Web Audio pour créer un son de notification
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = 800; // Fréquence en Hz
+                oscillator.type = 'sine';
+
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (e) {
+                // Si Web Audio n'est pas supporté, essayer alternative
+                console.log('Web Audio API not available for notification sound');
+            }
+        }
+
+        // Vérifier les messages non lus toutes les 10 secondes
+        function checkUnreadMessages() {
+            if (notificationEnabled) {
+                fetch('/api/unread_messages_count')
+                    .then(response => response.json())
+                    .then(data => {
+                        const currentCount = data.unread_count || 0;
+
+                        // Si le nombre de messages non lus a augmenté, jouer un son
+                        if (currentCount > lastUnreadCount) {
+                            playNotificationSound();
+                            // Optionnel: afficher une notification navigateur
+                            if (Notification && Notification.permission === 'granted') {
+                                new Notification('Nouveau message', {
+                                    icon: "{{ url_for('static', filename='images/logo.png') }}",
+                                    badge: "{{ url_for('static', filename='images/logo.png') }}"
+                                });
+                            }
+                        }
+                        lastUnreadCount = currentCount;
+                    })
+                    .catch(error => console.log('Erreur lors de la vérification des messages:', error));
+            }
+        }
+
+        // Demander la permission pour les notifications navigateur  
+        document.addEventListener('DOMContentLoaded', function () {
+            if (Notification && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+            // Vérifier les messages toutes les 10 secondes
+            setInterval(checkUnreadMessages, 10000);
+            // Vérification initiale
+            checkUnreadMessages();
+        });
+
+        // Permettre à l'utilisateur de désactiver les notifications sonores
+        window.disableMessageNotifications = function () {
+            notificationEnabled = false;
+            console.log('Les notifications de message ont été désactivées');
+        };
+
+        window.enableMessageNotifications = function () {
+            notificationEnabled = true;
+            console.log('Les notifications de message ont été activées');
+        };
+
+        // Gestion du thème sombre/clair/gris global
+        document.addEventListener('DOMContentLoaded', function () {
+            const themeToggle = document.getElementById('global-theme-toggle');
+            if (!themeToggle) return;
+
+            const themes = ['light', 'dark', 'gray'];
+            const icons  = { light: '🌙', dark: '🌫️', gray: '☀️' };
+            const titles = { light: 'Passer en mode sombre', dark: 'Passer en mode gris', gray: 'Passer en mode clair' };
+
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                themeToggle.innerHTML = icons[theme];
+                themeToggle.title = titles[theme];
+            }
+
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            applyTheme(currentTheme);
+
+            themeToggle.addEventListener('click', function () {
+                const current = document.documentElement.getAttribute('data-theme') || 'light';
+                const idx = themes.indexOf(current);
+                const next = themes[(idx + 1) % themes.length];
+                applyTheme(next);
+            });
+        });
+    </script>

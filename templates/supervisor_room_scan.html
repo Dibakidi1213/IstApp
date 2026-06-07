@@ -1,0 +1,711 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --sky-blue: #0ea5e9;
+    --sky-blue-grad: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    --bg-mesh: radial-gradient(at 0% 0%, #e0f2fe 0px, transparent 50%),
+               radial-gradient(at 100% 0%, #f0f9ff 0px, transparent 50%),
+               radial-gradient(at 100% 100%, #e0e7ff 0px, transparent 50%),
+               radial-gradient(at 0% 100%, #f0f9ff 0px, transparent 50%);
+    --card-glass: rgba(255, 255, 255, 0.85);
+    --shadow-premium: 0 20px 50px rgba(14, 165, 233, 0.1);
+  }
+
+  body {
+    font-family: 'Poppins', sans-serif !important;
+    background-color: #f8fafc;
+    background-image: var(--bg-mesh);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 5vh;
+    margin: 0;
+  }
+
+  .scan-container {
+    width: 95%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .scanner-header {
+    background: var(--card-glass);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    padding: 3rem;
+    border-radius: 40px;
+    margin-bottom: 2.5rem;
+    text-align: center;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    width: 100%;
+  }
+
+  .scanner-header h3 {
+    font-weight: 900;
+    font-size: 2.5rem;
+    background: var(--sky-blue-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.04em;
+    margin-bottom: 0.5rem;
+  }
+
+  .scanner-header p {
+    color: #64748b;
+    font-weight: 500;
+    font-size: 1.1rem;
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    background: var(--card-glass);
+    backdrop-filter: blur(15px);
+    padding: 1.5rem 2rem;
+    border-radius: 30px;
+    min-width: 160px;
+    text-align: center;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    transition: transform 0.3s ease;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-5px);
+  }
+
+  .stat-value {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #1e293b;
+    display: block;
+    line-height: 1;
+    margin-bottom: 5px;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .scan-actions-card {
+    background: var(--card-glass);
+    backdrop-filter: blur(20px);
+    padding: 2.5rem;
+    border-radius: 40px;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    width: 100%;
+    margin-bottom: 3rem;
+    text-align: center;
+  }
+
+  .btn-scan-main {
+    background: var(--sky-blue-grad);
+    color: white;
+    padding: 1.5rem 3rem;
+    border-radius: 25px;
+    font-weight: 800;
+    font-size: 1.3rem;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 15px 35px rgba(14, 165, 233, 0.3);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .btn-scan-main:hover {
+    transform: translateY(-5px) scale(1.02);
+    box-shadow: 0 20px 45px rgba(14, 165, 233, 0.4);
+    color: white;
+  }
+
+  #camera-container {
+    margin-top: 2rem;
+    border-radius: 30px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+    border: 4px solid white;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .student-list-card {
+    background: var(--card-glass);
+    backdrop-filter: blur(20px);
+    padding: 3rem;
+    border-radius: 45px;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    width: 100%;
+  }
+
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid rgba(14, 165, 233, 0.1);
+  }
+
+  .list-header h5 {
+    font-weight: 800;
+    font-size: 1.5rem;
+    margin: 0;
+    color: #1e293b;
+  }
+
+  .students-list {
+    max-height: 700px;
+    overflow-y: auto;
+    padding-right: 10px;
+  }
+
+  .students-list::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .students-list::-webkit-scrollbar-thumb {
+    background: rgba(14, 165, 233, 0.2);
+    border-radius: 10px;
+  }
+
+  .student-item {
+    background: white;
+    border-radius: 25px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.02);
+    border: 1px solid rgba(0,0,0,0.03);
+    transition: all 0.3s ease;
+  }
+
+  .student-item:hover {
+    transform: translateX(10px);
+    border-color: var(--sky-blue);
+    box-shadow: 0 10px 25px rgba(14, 165, 233, 0.1);
+  }
+
+  .student-item.present { background: #f0fdf4; border-color: #bbf7d0; }
+  .student-item.absent { background: #fef2f2; border-color: #fecaca; }
+
+  .student-name {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #1e293b;
+    margin-bottom: 2px;
+  }
+
+  .student-seat {
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  .status-pill-group {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .btn-status {
+    padding: 0.5rem 1rem;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.75rem;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+  }
+
+  .btn-status.present { color: #10b981; background: #ffffff; }
+  .btn-status.present.active { background: #10b981; color: white; border-color: #10b981; }
+
+  .btn-status.absent { color: #ef4444; background: #ffffff; }
+  .btn-status.absent.active { background: #ef4444; color: white; border-color: #ef4444; }
+
+  .top-actions {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .btn-top {
+    padding: 0.8rem 1.5rem;
+    border-radius: 18px;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-back-top { background: white; color: #64748b; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+  .btn-back-top:hover { background: #f8fafc; color: #1e293b; transform: translateX(-5px); }
+
+  @media (max-width: 768px) {
+    .scanner-header { padding: 2rem; }
+    .scanner-header h3 { font-size: 1.8rem; }
+    .stat-card { min-width: 120px; padding: 1rem; }
+    .stat-value { font-size: 1.6rem; }
+    .student-item { flex-direction: column; align-items: flex-start; gap: 1rem; }
+    .status-pill-group { width: 100%; }
+    .btn-status { flex: 1; text-align: center; }
+  }
+</style>
+
+<div class="scan-container">
+  <!-- Top Actions -->
+  <div class="top-actions">
+    <a href="{{ url_for('supervisor_dashboard') }}" class="btn-top btn-back-top">
+      <span>⬅️</span> Retour
+    </a>
+  </div>
+
+  <!-- Header -->
+  <div class="scanner-header">
+    <h3>Pointage par QR Code</h3>
+    <p>Local: <strong>{{ room.name }}</strong> | Session: <strong>{{ exam.label }}</strong> | Date: <strong>{{ used_date }}</strong></p>
+  </div>
+
+  {% if result %}
+  <div class="alert-result alert alert-{{ 'success' if result.success else 'danger' }} shadow-sm mb-4" style="border-radius: 20px;">
+    {{ '✅' if result.success else '❌' }} <strong>{{ result.message }}</strong>
+  </div>
+  {% endif %}
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-value">{{ assignments|length }}</span>
+      <span class="stat-label">Affectés</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" style="color: #10b981;" id="present-count">
+        {% set present = assignments | selectattr('presence_status', 'equalto', 'present') | list | length %}
+        {{ present }}
+      </span>
+      <span class="stat-label">Présents</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" style="color: #ef4444;" id="absent-count">
+        {% set absent = assignments | selectattr('presence_status', 'equalto', 'absent') | list | length %}
+        {{ absent }}
+      </span>
+      <span class="stat-label">Absents</span>
+    </div>
+  </div>
+
+  <!-- Scan Section -->
+  <div class="scan-actions-card">
+    <input type="hidden" id="exam-date" value="{{ used_date }}">
+    <button type="button" id="start-camera" class="btn-scan-main">
+      📷 Scanner un QR Code
+    </button>
+    
+    <div id="camera-container" style="display: none;">
+      <video id="video" width="100%" height="auto" autoplay muted playsinline></video>
+      <canvas id="canvas" style="display: none;"></canvas>
+      <div class="mt-4 d-flex justify-content-center gap-3">
+        <button type="button" id="stop-camera" class="btn btn-danger btn-lg rounded-pill px-4">Arrêter</button>
+      </div>
+      <p class="text-muted small mt-3">Positionnez le QR code devant la caméra</p>
+    </div>
+  </div>
+
+  <!-- Student List -->
+  <div class="student-list-card">
+    <div class="list-header">
+      <h5>👥 Liste des étudiants</h5>
+      <div class="dropdown">
+        <button class="btn btn-outline-primary dropdown-toggle rounded-pill" type="button" id="downloadDropdown" data-bs-toggle="dropdown">
+          Exporter
+        </button>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item" href="#" onclick="downloadPresence()">CSV</a></li>
+          <li><a class="dropdown-item" href="#" onclick="downloadAsXLS()">Excel</a></li>
+          <li><a class="dropdown-item" href="#" onclick="downloadAsPDF()">PDF</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="students-list">
+      {% for assignment in assignments %}
+      <div class="student-item {% if assignment.presence_status == 'present' %}present{% elif assignment.presence_status == 'absent' %}absent{% endif %}">
+        <div class="student-info d-flex flex-wrap align-items-center gap-2">
+          <div class="student-name mb-0">{{ assignment.full_name }}</div>
+          <span class="badge bg-light text-dark border">{{ assignment.promotion_name or 'N/A' }}</span>
+          <div class="student-seat">| Place {{ assignment.seat_number }}</div>
+        </div>
+        <div class="status-pill-group" id="status-{{ assignment['id'] }}">
+          <button type="button" 
+            class="btn-status present {% if assignment.presence_status == 'present' %}active{% endif %}"
+            data-status="present">PRESENT</button>
+          <button type="button" 
+            class="btn-status absent {% if assignment.presence_status == 'absent' or not assignment.presence_status %}active{% endif %}"
+            data-status="absent">ABSENT</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    
+    <div class="mt-5 text-center">
+      <button class="btn-scan-main" onclick="savePresence()" style="max-width: 300px;">
+        💾 Enregistrer tout
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+  // Remettre le focus sur le champ de scan après soumission
+  // document.getElementById('qr-input').focus();
+
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const canvasContext = canvas.getContext('2d');
+  const cameraContainer = document.getElementById('camera-container');
+  const startCameraBtn = document.getElementById('start-camera');
+  // const qrInput = document.getElementById('qr-input');
+  let scanning = false;
+
+  const stopCameraBtn = document.getElementById('stop-camera');
+
+  startCameraBtn.addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      let msg = 'Votre navigateur ne supporte pas l\'accès à la caméra ou bloque l\'accès en HTTP.';
+      if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        msg += ' Chrome nécessite HTTPS ou localhost pour activer la caméra. ';
+      }
+      alert(msg);
+      return;
+    }
+    try {
+      let stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'environment'  // Try back camera first
+        }
+      });
+      video.srcObject = stream;
+      video.play();
+      cameraContainer.style.display = 'block';
+      scanning = true;
+      scanQR();
+    } catch (err) {
+      console.log('Back camera failed, trying any camera:', err);
+      try {
+        // Fallback to any camera
+        let stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        video.play();
+        cameraContainer.style.display = 'block';
+        scanning = true;
+        scanQR();
+      } catch (err2) {
+        let errorMsg = 'Erreur d\'accès à la caméra: ' + err2.message;
+        if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+          errorMsg = 'Chrome bloque la caméra car vous n\'êtes pas en HTTPS. Utilisez localhost ou configurez une exception dans chrome://flags.';
+        }
+        alert(errorMsg);
+      }
+    }
+  });
+
+  stopCameraBtn.addEventListener('click', () => {
+    scanning = false;
+    cameraContainer.style.display = 'none';
+    const stream = video.srcObject;
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+    }
+  });
+
+  function scanQR() {
+    if (!scanning) return;
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      canvas.height = video.videoHeight;
+      canvas.width = video.videoWidth;
+      canvasContext.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageData = canvasContext.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+      if (code) {
+        scanQRCode(code.data);
+      } else {
+        requestAnimationFrame(scanQR);
+      }
+    } else {
+      requestAnimationFrame(scanQR);
+    }
+  }
+
+  function scanQRCode(token) {
+    console.log('scanQRCode called with token:', token);
+    const date = document.getElementById('exam-date').value;
+    console.log('Using date:', date);
+    fetch('/api/validate/' + token + '?date=' + date)
+      .then(response => {
+        console.log('Validate response status:', response.status);
+        return response.json();
+      })
+      .then(data => {
+        console.log('Validate response data:', data);
+        if (data.status === 'ok') {
+          // Update the UI
+          selectPresence(data.assignment_id, 'present');
+          // qrInput.value = '';
+          showResult('✅ ' + data.message + ' - ' + data.student, 'success');
+        } else {
+          showResult('❌ ' + data.message, 'danger');
+        }
+      })
+      .catch(error => {
+        console.error('Error in scanQRCode:', error);
+        showResult('Erreur de réseau', 'danger');
+      })
+      .finally(() => {
+        // Don't stop scanning, continue for next QR code
+        // scanning = false;
+        // cameraContainer.style.display = 'none';
+        // Stop the camera only if error or manual stop
+        // const stream = video.srcObject;
+        // if (stream) {
+        //   stream.getTracks().forEach(track => track.stop());
+        // }
+      });
+  }
+
+  // function scanManual(event) {
+  //   event.preventDefault();
+  //   const token = qrInput.value.trim();
+  //   console.log('scanManual called with token:', token);
+  //   if (token) {
+  //     document.getElementById('exam-date-hidden').value = document.getElementById('exam-date').value;
+  //     scanQRCode(token);
+  //   }
+  // }
+
+  function showResult(message, type) {
+    let resultDiv = document.getElementById('result');
+    const header = document.querySelector('.scanner-header');
+    if (!resultDiv) {
+      // Create result div if not exists
+      resultDiv = document.createElement('div');
+      resultDiv.id = 'result';
+      resultDiv.className = 'alert-result';
+      if (header && header.parentNode) {
+        header.parentNode.insertBefore(resultDiv, header.nextSibling);
+      } else {
+        document.querySelector('.scan-container')?.prepend(resultDiv);
+      }
+    }
+    if (!resultDiv) return;
+    resultDiv.className = 'alert-result alert alert-' + type;
+    resultDiv.innerHTML = '<strong>' + message + '</strong>';
+    resultDiv.style.display = 'block';
+    // Auto hide after 3 seconds
+    setTimeout(() => {
+      resultDiv.style.display = 'none';
+    }, 3000);
+  }
+  function updateDateDisplay() {
+    const dateInput = document.getElementById('exam-date');
+    const display = document.getElementById('selected-date-display');
+    display.textContent = dateInput.value;
+  }
+
+  function changeDate() {
+    const date = document.getElementById('exam-date').value;
+    const url = new URL(window.location);
+    url.searchParams.set('date', date);
+    window.location.href = url.toString();
+  }
+
+  function selectPresence(assignmentId, status) {
+    console.log('selectPresence called with', assignmentId, status);
+    const container = document.getElementById('status-' + assignmentId);
+    if (!container) return;
+
+    // Update buttons
+    const presentBtn = container.querySelector('.btn-status.present');
+    const absentBtn = container.querySelector('.btn-status.absent');
+    
+    if (status === 'present') {
+      presentBtn.classList.add('active');
+      absentBtn.classList.remove('active');
+    } else {
+      absentBtn.classList.add('active');
+      presentBtn.classList.remove('active');
+    }
+
+    // Update item class for color
+    const item = container.closest('.student-item');
+    item.classList.remove('present', 'absent');
+    if (status === 'present') {
+      item.classList.add('present');
+    } else if (status === 'absent') {
+      item.classList.add('absent');
+    }
+
+    // Update stats
+    updateStats();
+
+    // Send to backend
+    const date = document.getElementById('exam-date').value;
+    const url = '/supervisor/room/{{ room.id }}/exam/{{ exam.id }}/update_presence/' + assignmentId;
+    const data = new FormData();
+    data.append('status', status);
+    data.append('exam_date', date);
+
+    fetch(url, {
+      method: 'POST',
+      body: data
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (!data.success) {
+        alert('Erreur lors de la mise à jour: ' + data.message);
+        // Revert UI if needed (simple toggle back)
+        selectPresence(assignmentId, status === 'present' ? 'absent' : 'present');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Erreur de réseau');
+    });
+  }
+
+  function updateStats() {
+    const presentCount = document.querySelectorAll('.student-item.present').length;
+    const absentCount = document.querySelectorAll('.student-item.absent').length;
+    document.getElementById('present-count').textContent = presentCount;
+    document.getElementById('absent-count').textContent = absentCount;
+  }
+
+  // Event delegation for status buttons
+  const studentsList = document.querySelector('.students-list');
+  if (studentsList) {
+    studentsList.addEventListener('click', function (e) {
+      const button = e.target.closest('.btn-status');
+      if (button) {
+        const status = button.getAttribute('data-status');
+        const container = button.closest('.status-pill-group');
+        const assignmentId = parseInt(container.id.replace('status-', ''));
+        selectPresence(assignmentId, status);
+      }
+    });
+  }
+
+  function savePresence() {
+    let date = document.getElementById('exam-date').value;
+    if (!date || date.trim() === '') {
+      date = new Date().toISOString().split('T')[0];
+    }
+
+    const presences = [];
+    const studentItems = document.querySelectorAll('.student-item');
+    studentItems.forEach(item => {
+      const statusGroup = item.querySelector('.status-pill-group');
+      const presentBtn = statusGroup.querySelector('.btn-status.present');
+      const absentBtn = statusGroup.querySelector('.btn-status.absent');
+      let status = null;
+      if (presentBtn && presentBtn.classList.contains('active')) {
+        status = 'present';
+      } else if (absentBtn && absentBtn.classList.contains('active')) {
+        status = 'absent';
+      }
+      if (status) {
+        const assignmentId = parseInt(statusGroup.id.replace('status-', ''));
+        presences.push({ assignment_id: assignmentId, status: status });
+      }
+    });
+
+    if (presences.length === 0) {
+      alert('Aucune présence à enregistrer.');
+      return;
+    }
+
+    fetch('/supervisor/room/{{ room.id }}/exam/{{ exam.id }}/save_all_presence', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ exam_date: date, presences: presences })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        alert('✅ Présences enregistrées avec succès !');
+      } else {
+        alert('❌ Erreur: ' + data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('❌ Erreur de réseau.');
+    });
+  }
+
+  function getPresenceData() {
+    const data = [];
+    const studentItems = document.querySelectorAll('.student-item');
+    studentItems.forEach(item => {
+      const name = item.querySelector('.student-name').textContent.trim();
+      const promo = item.querySelector('.badge').textContent.trim();
+      const seat = item.querySelector('.student-seat').textContent.replace('| Place ', '').trim();
+      const statusGroup = item.querySelector('.status-pill-group');
+      const presentBtn = statusGroup.querySelector('.btn-status.present');
+      const absentBtn = statusGroup.querySelector('.btn-status.absent');
+      
+      let status = 'pending';
+      if (presentBtn && presentBtn.classList.contains('active')) status = 'PRESENT';
+      else if (absentBtn && absentBtn.classList.contains('active')) status = 'ABSENT';
+
+      data.push({
+        'Place': seat,
+        'Nom complet': name,
+        'Promotion': promo,
+        'Présence': status
+      });
+    });
+    return data;
+  }
+</script>
+{% endblock %}

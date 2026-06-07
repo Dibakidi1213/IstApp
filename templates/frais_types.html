@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <h1 class="h3 mb-0 text-gray-800">⚙️ Configuration des Frais</h1>
+            <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addTypeModal">
+                <span class="me-1">➕</span> Nouveau Type de Frais
+            </button>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for type in types %}
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-0 shadow-lg h-100 overflow-hidden" style="border-radius: 20px;">
+                <div class="card-header bg-gradient-primary text-white py-3 border-0" 
+                     style="background: linear-gradient(135deg, #4e73df 0%, #224abe 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">{{ type.info.name }}</h5>
+                            <div class="small opacity-75">
+                                {% if type.promotions %}
+                                    🎓 {{ type.promotions | join(', ') }}
+                                {% else %}
+                                    🌍 Frais Universel
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-light rounded-circle shadow-sm" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow" style="border-radius: 12px;">
+                                <li>
+                                    <a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#editModal{{ type.info.id }}">
+                                        <i class="bi bi-pencil-square me-2 text-primary"></i> Modifier
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item py-2 text-danger" href="{{ url_for('frais.delete_type', type_id=type.info.id) }}" 
+                                       onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce frais ? Cette action est irréversible.')">
+                                        <i class="bi bi-trash me-2"></i> Supprimer
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <h2 class="display-6 fw-bold text-primary">{{ "{:,.2f}".format(type.info.total_amount) }} {{ type.info.currency }}</h2>
+                        <p class="text-muted small">Total à payer en {{ type.info.installments_count }} tranches</p>
+                    </div>
+                    
+                    <h6 class="fw-bold mb-3">Échéancier :</h6>
+                    <div class="list-group list-group-flush">
+                        {% for inst in type.installments %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+                            <div>
+                                <span class="badge bg-light text-dark me-2">T{{ inst.installment_number }}</span>
+                                <span class="small">{{ inst.deadline_date | date_fr }}</span>
+                            </div>
+                            <span class="fw-bold text-success">{{ "{:,.2f}".format(inst.amount_due) }} {{ type.info.currency }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Modification pour ce type -->
+        <div class="modal fade" id="editModal{{ type.info.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow" style="border-radius: 20px;">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">Modifier : {{ type.info.name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form action="{{ url_for('frais.edit_type', type_id=type.info.id) }}" method="POST">
+                        <div class="modal-body py-4">
+                            <div class="mb-3">
+                                <label class="form-label">Nom du frais</label>
+                                <input type="text" name="name" class="form-control" value="{{ type.info.name }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Catégorie</label>
+                                <input type="text" name="category" class="form-control" value="{{ type.info.category }}" list="category_suggestions" required>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-7 mb-3">
+                                    <label class="form-label">Montant Total</label>
+                                    <input type="number" step="0.01" name="total_amount" class="form-control" value="{{ type.info.total_amount }}" required>
+                                </div>
+                                <div class="col-md-5 mb-3">
+                                    <label class="form-label">Devise</label>
+                                    <select name="currency" class="form-select">
+                                        <option value="USD" {% if type.info.currency == 'USD' %}selected{% endif %}>USD</option>
+                                        <option value="CDF" {% if type.info.currency == 'CDF' %}selected{% endif %}>CDF</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Promotions Concernées</label>
+                                <select name="promotion_ids" class="form-select" multiple style="height: 120px;">
+                                    {% for p in promotions %}
+                                    <option value="{{ p.id }}" {% if p.name in type.promotions %}selected{% endif %}>{{ p.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Maintenez <b>Ctrl</b> pour sélectionner plusieurs.</small>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-primary px-4">Enregistrer les modifications</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal Ajout -->
+<div class="modal fade" id="addTypeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 20px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Nouveau Type de Frais</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('frais.add_type') }}" method="POST">
+                <div class="modal-body py-4">
+                    <div class="mb-3">
+                        <label class="form-label">Nom du frais</label>
+                        <input type="text" name="name" class="form-control" placeholder="ex: Frais Académiques 2024" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Catégorie</label>
+                        <input type="text" name="category" class="form-control" list="category_suggestions" placeholder="ex: Inscription, Assurance, Labo..." required>
+                        <datalist id="category_suggestions">
+                            <option value="Académique">
+                            <option value="Connexe">
+                            <option value="Carte">
+                            <option value="Inscription">
+                            <option value="Assurance">
+                            <option value="Autre">
+                        </datalist>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-7 mb-3">
+                            <label class="form-label">Montant Total</label>
+                            <input type="number" step="0.01" name="total_amount" class="form-control" required>
+                        </div>
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label">Devise</label>
+                            <select name="currency" class="form-select">
+                                <option value="USD">USD</option>
+                                <option value="CDF">CDF</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Promotions Concernées</label>
+                            <select name="promotion_ids" class="form-select" multiple style="height: 120px;">
+                                {% for p in promotions %}
+                                <option value="{{ p.id }}">{{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Maintenez <b>Ctrl</b> pour sélectionner plusieurs. Laissez vide pour un frais universel.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Nombre de tranches</label>
+                            <input type="number" name="installments_count" id="inst_count" class="form-control" value="1" min="1" max="12" required>
+                        </div>
+                    </div>
+                    <div id="deadlines_container">
+                        <!-- JS injectera les dates limites ici -->
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary px-4">Créer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('inst_count').addEventListener('input', function() {
+    const count = parseInt(this.value);
+    const container = document.getElementById('deadlines_container');
+    container.innerHTML = '';
+    
+    for (let i = 1; i <= count; i++) {
+        container.innerHTML += `
+            <div class="mb-2">
+                <label class="form-label small">Date limite Tranche ${i}</label>
+                <input type="date" name="deadline_${i}" class="form-control form-control-sm">
+            </div>
+        `;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Éditer un Horaire de Cours{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-9">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-edit"></i> Éditer l'Horaire</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" novalidate>
+                        <div class="card bg-light mb-4">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>Promotion:</strong> {{ schedule['promotion_name'] }}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>Matière:</strong> {{ schedule['subject_name'] }}</p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>Enseignant:</strong> {{ schedule['teacher_name'] }}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>Salle:</strong> {{ schedule['room_name'] }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="day_of_week" class="form-label">Jour <span class="text-danger">*</span></label>
+                                <select class="form-select" id="day_of_week" name="day_of_week" required>
+                                    <option value="Lundi" {% if schedule['day_of_week'] == 'Lundi' %}selected{% endif %}>Lundi</option>
+                                    <option value="Mardi" {% if schedule['day_of_week'] == 'Mardi' %}selected{% endif %}>Mardi</option>
+                                    <option value="Mercredi" {% if schedule['day_of_week'] == 'Mercredi' %}selected{% endif %}>Mercredi</option>
+                                    <option value="Jeudi" {% if schedule['day_of_week'] == 'Jeudi' %}selected{% endif %}>Jeudi</option>
+                                    <option value="Vendredi" {% if schedule['day_of_week'] == 'Vendredi' %}selected{% endif %}>Vendredi</option>
+                                    <option value="Samedi" {% if schedule['day_of_week'] == 'Samedi' %}selected{% endif %}>Samedi</option>
+                                    <option value="Dimanche" {% if schedule['day_of_week'] == 'Dimanche' %}selected{% endif %}>Dimanche</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="start_time" class="form-label">Heure de Début <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control" id="start_time" name="start_time" 
+                                       value="{{ schedule['start_time'] }}" required>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="end_time" class="form-label">Heure de Fin <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control" id="end_time" name="end_time" 
+                                       value="{{ schedule['end_time'] }}" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3">{{ schedule['notes'] or '' }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                                       {% if schedule['is_active'] %}checked{% endif %}>
+                                <label class="form-check-label" for="is_active">
+                                    Horaire actif
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                            <a href="{{ url_for('presence.list_schedules') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Retour
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i> Enregistrer
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

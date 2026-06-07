@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Horaires de Cours{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="mb-0">📅 Horaires de Cours</h1>
+            <p class="text-muted mt-2">Gérez les horaires de cours pour chaque promotion</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('presence.add_schedule') }}" class="btn btn-success btn-lg">
+                <i class="fas fa-plus"></i> Ajouter un Horaire
+            </a>
+        </div>
+    </div>
+
+    {% if get_flashed_messages() %}
+        {% for message in get_flashed_messages() %}
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if schedules %}
+        <!-- Affichage par jour de la semaine -->
+        {% set days_order = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] %}
+        
+        {% for day in days_order %}
+            {% set day_schedules = schedules|selectattr('day_of_week', 'equalto', day)|list %}
+            {% if day_schedules %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">{{ day }}</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Horaire</th>
+                                <th>Promotion</th>
+                                <th>Matière</th>
+                                <th>Enseignant</th>
+                                <th>Salle</th>
+                                <th>Statut</th>
+                                <th class="text-center" style="width: 100px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in day_schedules %}
+                            <tr>
+                                <td>
+                                    <strong>{{ schedule['start_time'] }} - {{ schedule['end_time'] }}</strong>
+                                </td>
+                                <td>{{ schedule['promotion_name'] }}</td>
+                                <td>{{ schedule['subject_name'] }}</td>
+                                <td>{{ schedule['teacher_name'] }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ schedule['room_name'] }}</span>
+                                </td>
+                                <td>
+                                    {% if schedule['is_active'] %}
+                                        <span class="badge bg-success">Actif</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Inactif</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ url_for('presence.edit_schedule', schedule_id=schedule['id']) }}" 
+                                       class="btn btn-sm btn-primary" title="Éditer">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-info" role="alert">
+            <i class="fas fa-info-circle"></i> Aucun horaire créé pour le moment.
+            <a href="{{ url_for('presence.add_schedule') }}" class="alert-link">Créer le premier horaire</a>
+        </div>
+    {% endif %}
+
+    <!-- Statistiques -->
+    <div class="row mt-5">
+        <div class="col-md-3">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Total Horaires</h5>
+                    <h2 class="text-info">{{ schedules|length }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

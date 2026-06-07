@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 1.5rem;
+  }
+
+  .step-card {
+    border: 1px solid #e3e6f0;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    transition: all 0.2s;
+    background: #f8f9fc;
+    height: 100%;
+  }
+
+  .step-card.active {
+    background: white;
+    border-color: #4e73df;
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.1);
+  }
+
+  .step-number {
+    width: 24px;
+    height: 24px;
+    background: #4e73df;
+    color: white;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    margin-right: 8px;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .table-premium thead th {
+    background-color: #f8f9fc;
+    border-bottom: 2px solid #e3e6f0;
+    color: #4e73df;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.1rem;
+    padding: 1rem;
+  }
+
+  .table-premium {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .table-premium td,
+  .table-premium th {
+    vertical-align: top;
+  }
+
+  .text-wrap-safe {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.3;
+  }
+
+  .schedule-icon-circle {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.2) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4e73df;
+    font-size: 1.2rem;
+  }
+
+  /* Boutons d'actions compacts */
+  .btn-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .actions-cell {
+    white-space: nowrap;
+  }
+</style>
+
+<div class="container admin-page-container">
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card card-premium" style="background: var(--primary-gradient); color: white;">
+        <div class="card-body p-4 d-sm-flex align-items-center justify-content-between">
+          <div>
+            <h1 class="h3 mb-1 fw-bold">📅 Gestion des Horaires</h1>
+            <p class="mb-0 opacity-75">Planification et établissement des sessions d'examens.</p>
+          </div>
+          {% if section_id %}
+          <a href="{{ url_for('print_schedule', section_id=section_id, promotion_id=promotion_id, period=period) }}"
+             class="btn btn-light fw-bold px-4 rounded-pill shadow-sm mt-3 mt-sm-0" target="_blank">
+            🖨️ Imprimer l'horaire
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flux de Sélection en 3 Étapes -->
+  <div class="row g-3 mb-4">
+    <!-- Étape 1: Section -->
+    <div class="col-md-4">
+      <div class="step-card {% if not section_id %}active{% endif %}">
+        <label class="form-label-premium">
+          <span class="step-number">1</span> Section Académique
+        </label>
+        <form method="GET" id="sectionForm">
+          <select name="section_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">-- Choisir une section --</option>
+            {% for s in sections_list %}
+            <option value="{{ s.id }}" {% if section_id == s.id %}selected{% endif %}>{{ s.section_name }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+
+    <!-- Étape 2: Session (Période) -->
+    <div class="col-md-4">
+      <div class="step-card {% if section_id and not period %}active{% endif %}">
+        <label class="form-label-premium">
+          <span class="step-number">2</span> Session d'Examen
+        </label>
+        <form method="GET" id="periodForm">
+          {% if is_admin %}<input type="hidden" name="section_id" value="{{ section_id }}">{% endif %}
+          <select name="period" class="form-select form-select-sm" onchange="this.form.submit()" {% if not section_id %}disabled{% endif %}>
+            <option value="">-- Choisir une session --</option>
+            {% for sess in available_sessions %}
+            <option value="{{ sess }}" {% if period == sess %}selected{% endif %}>{{ sess }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+
+    <!-- Étape 3: Promotion -->
+    <div class="col-md-4">
+      <div class="step-card {% if period and not promotion_id %}active{% endif %}">
+        <label class="form-label-premium">
+          <span class="step-number">3</span> Promotion
+        </label>
+        <form method="GET" id="promotionForm">
+          {% if is_admin %}<input type="hidden" name="section_id" value="{{ section_id }}">{% endif %}
+          <input type="hidden" name="period" value="{{ period }}">
+          <select name="promotion_id" class="form-select form-select-sm" onchange="this.form.submit()" {% if not period %}disabled{% endif %}>
+            <option value="">-- Choisir une promotion --</option>
+            {% for p in promotions_list %}
+            <option value="{{ p.id }}" {% if promotion_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {% if promotion_id and current_promotion %}
+  <!-- Formulaire d'ajout (Apparaît après sélection complète) -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card card-premium shadow-sm border-start-primary" style="border-left: 5px solid #4e73df !important;">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+          <h6 class="mb-0 fw-bold text-dark">📝 Programmer un examen pour <span class="text-primary">{{ current_promotion.name }}</span></h6>
+          <span class="badge bg-primary-subtle text-primary rounded-pill px-3">{{ period }}</span>
+        </div>
+        <div class="card-body p-4 bg-light-subtle">
+          <form method="POST">
+            <input type="hidden" name="form_action" value="add_schedule">
+            <input type="hidden" name="section_id" value="{{ section_id }}">
+            <input type="hidden" name="period" value="{{ period }}">
+            <input type="hidden" name="promotion_id" value="{{ promotion_id }}">
+
+            <div class="row g-4">
+              <div class="col-12 mb-2">
+                <div class="p-3 bg-white rounded border">
+                  <h6 class="form-label-premium mb-3">👥 Promotions Concernées (Choisir une ou plusieurs)</h6>
+                  <div class="d-flex flex-wrap gap-3">
+                    {% for p in promotions_list %}
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="promotion_ids" value="{{ p.id }}" id="promo_{{ p.id }}" 
+                             {% if promotion_id == p.id %}checked{% endif %}>
+                      <label class="form-check-label fw-bold text-dark small" for="promo_{{ p.id }}">
+                        {{ p.name }}
+                      </label>
+                    </div>
+                    {% endfor %}
+                  </div>
+                  <div class="mt-2 x-small text-muted fst-italic">
+                    <i class="bi bi-info-circle"></i> Cochez plusieurs promotions pour un examen commun.
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-4">
+                <div class="p-3 bg-white rounded border h-100">
+                  <h6 class="form-label-premium mb-3">📅 Date et Heures</h6>
+                  <div class="mb-3">
+                    <label class="small fw-bold text-muted">Date de l'examen</label>
+                    <input type="date" name="exam_date" class="form-control" required>
+                    <div class="form-text text-muted">La date ne peut pas être un dimanche. Choisissez lundi à samedi.</div>
+                  </div>
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="small fw-bold text-muted">Début</label>
+                      <input type="time" name="start_time" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                      <label class="small fw-bold text-muted">Fin</label>
+                      <input type="time" name="end_time" class="form-control" required>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-8">
+                <div class="p-3 bg-white rounded border h-100">
+                  <h6 class="form-label-premium mb-3">📝 Détails du Cours</h6>
+                  <div class="row g-3">
+                    <div class="col-md-7">
+                      <label class="small fw-bold text-muted">Libellé du cours (UE/EC)</label>
+                      <input type="text" name="exam_label" class="form-control" placeholder="ex: Mathématiques Discrètes" required>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="small fw-bold text-muted">Enseignant</label>
+                      <input type="text" name="teacher" class="form-control" placeholder="Nom du Professeur" required>
+                    </div>
+                  </div>
+
+                  <div id="exam2Section" style="display: none;" class="mt-4 pt-3 border-top">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                      <h6 class="small fw-bold text-info mb-0">📝 Second Examen (Même plage horaire)</h6>
+                      <button type="button" class="btn btn-link btn-sm text-danger p-0" onclick="removeExam2()">🗑️ Annuler</button>
+                    </div>
+                    <div class="row g-3">
+                      <div class="col-md-7">
+                        <input type="text" name="exam_label_2" class="form-control" placeholder="ex: Algorithmique">
+                      </div>
+                      <div class="col-md-5">
+                        <input type="text" name="teacher_2" class="form-control" placeholder="Nom du Professeur">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-premium flex-grow-1 shadow-sm">✓ Ajouter à l'horaire</button>
+                    <button type="button" class="btn btn-outline-info btn-premium" id="addExam2Btn" onclick="showExam2()">
+                      ➕ 2ème Examen
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Liste des Examens Programmés -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card card-premium">
+        <div class="card-premium-header">
+          <h6 class="mb-0 fw-bold">📋 Horaires Programmés</h6>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-premium align-middle">
+              <thead>
+                <tr>
+                  <th class="ps-4" style="width: 22%;">Date &amp; Session</th>
+                  <th style="width: 30%;">Examen / Cours</th>
+                  <th style="width: 18%;">Promotion</th>
+                  <th style="width: 20%;">Professeur</th>
+                  <th class="text-end pe-2" style="width: 10%;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for schedule in schedules %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center">
+                      <div class="schedule-icon-circle me-3">
+                        <span>📅</span>
+                      </div>
+                      <div>
+                        <div class="date-display fw-bold text-dark" data-schedule-id="{{ schedule.id }}" style="cursor: pointer;" title="Cliquer pour modifier la date">
+                          {{ schedule.exam_date }}
+                        </div>
+                        <div class="date-edit d-none" data-schedule-id="{{ schedule.id }}">
+                          <form method="POST" class="d-inline">
+                            <input type="hidden" name="form_action" value="update_date">
+                            <input type="hidden" name="schedule_id" value="{{ schedule.id }}">
+                            <input type="hidden" name="period" value="{{ period }}">
+                            <input type="hidden" name="promotion_id" value="{{ promotion_id }}">
+                            <div class="input-group input-group-sm" style="width: 140px;">
+                              <input type="date" name="exam_date" class="form-control form-control-sm" value="{{ schedule.exam_date }}" required>
+                              <button type="submit" class="btn btn-success btn-sm">✓</button>
+                              <button type="button" class="btn btn-secondary btn-sm cancel-edit">✕</button>
+                            </div>
+                            <div class="form-text text-muted">La date ne peut pas être un dimanche. Choisissez lundi à samedi.</div>
+                            </div>
+                          </form>
+                        </div>
+                        <div class="badge bg-light text-primary border px-2 py-1 small">
+                          🕒 {{ schedule.start_time }} - {{ schedule.end_time }}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="fw-bold text-dark fs-6 text-wrap-safe">{{ schedule.exam_label }}</div>
+                    {% if schedule.extra_labels %}
+                      {% for lbl in schedule.extra_labels %}
+                        <div class="small text-info text-wrap-safe">+ {{ lbl }}</div>
+                      {% endfor %}
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="badge bg-white text-dark border px-2 py-1 fw-normal text-wrap-safe">{{ schedule.promotion_names|default('-') }}</span>
+                  </td>
+                  <td class="text-wrap-safe">{{ schedule.teacher }}</td>
+                  <td class="actions-cell text-end pe-2">
+                    <div class="d-flex gap-1 justify-content-end">
+                      <a href="{{ url_for('edit_schedule', schedule_id=schedule.id, section_id=section_id, promotion_id=promotion_id, period=period) }}"
+                         class="btn btn-outline-primary btn-action-icon" title="Modifier">✏️</a>
+
+                      <form action="{{ url_for('sync_schedule_to_exam', schedule_id=schedule.id) }}" method="POST" class="d-inline">
+                        <input type="hidden" name="period" value="{{ period }}">
+                        <input type="hidden" name="promotion_id" value="{{ promotion_id }}">
+                        <button type="submit" class="btn btn-outline-success btn-action-icon" title="Synchroniser">🔄</button>
+                      </form>
+
+                      <form action="{{ url_for('delete_schedule', schedule_id=schedule.id, promotion_id=promotion_id, period=period) }}"
+                            method="POST" class="d-inline" onsubmit="return confirm('Supprimer cet horaire ?')">
+                        <button type="submit" class="btn btn-outline-danger btn-action-icon" title="Supprimer">🗑️</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="10" class="text-center py-5">
+                    <div class="text-muted">
+                      <div class="h1 opacity-25">📅</div>
+                      <p>Aucun horaire programmé pour cette sélection.</p>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+    function showExam2() {
+        document.getElementById('exam2Section').style.display = 'block';
+        document.getElementById('addExam2Btn').style.display = 'none';
+    }
+    function removeExam2() {
+        document.getElementById('exam2Section').style.display = 'none';
+        document.getElementById('addExam2Btn').style.display = 'block';
+        document.querySelector('[name="exam_label_2"]').value = '';
+        document.querySelector('[name="teacher_2"]').value = '';
+    }
+
+    // Gestion de l'édition inline des dates
+    document.addEventListener('DOMContentLoaded', function() {
+        // Gérer le clic sur la date pour activer l'édition
+        document.querySelectorAll('.date-display').forEach(function(dateDisplay) {
+            dateDisplay.addEventListener('click', function() {
+                const scheduleId = this.getAttribute('data-schedule-id');
+                this.classList.add('d-none');
+                document.querySelector('.date-edit[data-schedule-id="' + scheduleId + '"]').classList.remove('d-none');
+            });
+        });
+
+        // Gérer l'annulation de l'édition
+        document.querySelectorAll('.cancel-edit').forEach(function(cancelBtn) {
+            cancelBtn.addEventListener('click', function() {
+                const scheduleId = this.closest('.date-edit').getAttribute('data-schedule-id');
+                document.querySelector('.date-edit[data-schedule-id="' + scheduleId + '"]').classList.add('d-none');
+                document.querySelector('.date-display[data-schedule-id="' + scheduleId + '"]').classList.remove('d-none');
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Liste des Étudiants - {{ room_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- En-tête -->
+    <div class="card shadow-sm mb-4 bg-light">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-0">
+                        <span class="me-2">👥</span>Liste des Étudiants
+                    </h1>
+                    <p class="text-muted mt-2 mb-0">
+                        <strong>Local:</strong> {{ room_name }} | 
+                        <strong>Session:</strong> {{ exam.session_type }} | 
+                        <strong>Date:</strong> {{ exam.exam_date }}
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="{{ url_for('centralized_presence') }}" class="btn btn-secondary">
+                        <span class="me-2">◀</span>Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-info">Total</h5>
+                    <p class="display-6 text-info">{{ total }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-success">Présents</h5>
+                    <p class="display-6 text-success">
+                        {{ present }}
+                        {% if total > 0 %}
+                        <small class="text-muted">({{ "%.1f"|format((present / total * 100) if total > 0 else 0) }}%)</small>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-danger">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-danger">Absents</h5>
+                    <p class="display-6 text-danger">
+                        {{ absent }}
+                        {% if total > 0 %}
+                        <small class="text-muted">({{ "%.1f"|format((absent / total * 100) if total > 0 else 0) }}%)</small>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-warning">Taux Présence</h5>
+                    <p class="display-6 text-warning">
+                        {{ "%.1f"|format((present / total * 100) if total > 0 else 0) }}%
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des étudiants -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">📋 Détail des Étudiants</h5>
+        </div>
+        <div class="card-body">
+            {% if students %}
+            <table class="table table-hover table-striped">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width: 60px;">Place</th>
+                        <th>Matricule</th>
+                        <th>Nom Complet</th>
+                        <th>Promotion</th>
+                        <th class="text-center" style="width: 120px;">Présence</th>
+                        <th class="text-center" style="width: 150px;">Scannée le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td class="text-center">
+                            <strong>{{ student.seat_number }}</strong>
+                        </td>
+                        <td>
+                            <code>{{ student.matricule }}</code>
+                        </td>
+                        <td>
+                            {{ student.full_name }}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">{{ student.promotion_name }}</span>
+                        </td>
+                        <td class="text-center">
+                            {% if student.presence_status == 'present' %}
+                                <span class="badge bg-success">✓ Présent</span>
+                            {% elif student.presence_status == 'absent' %}
+                                <span class="badge bg-danger">✗ Absent</span>
+                            {% else %}
+                                <span class="badge bg-secondary">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if student.scanned_at %}
+                                <small class="text-muted">{{ student.scanned_at }}</small>
+                            {% else %}
+                                <small class="text-muted">-</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-warning" role="alert">
+                <span class="me-2">⚠️</span>Aucun étudiant assigné à ce local pour cette session.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+<style>
+    @media print {
+        @page { margin: 10mm; }
+        .btn, nav, .card-header, .alert, .bg-light, footer, .d-print-none {
+            display: none !important;
+        }
+        body { padding: 0; background: white; }
+        .card { border: none !important; box-shadow: none !important; }
+        .table { width: 100% !important; border: 1px solid #dee2e6 !important; }
+        .table th, .table td { padding: 8px !important; border: 1px solid #dee2e6 !important; }
+    }
+</style>
+{% endblock %}

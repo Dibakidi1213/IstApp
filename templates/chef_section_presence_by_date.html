@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2>📊 Présence par Date et Local</h2>
+        </div>
+        <div class="col-md-6 text-end">
+            {% if is_admin and sections_list %}
+            <form method="GET" class="d-inline">
+                <select name="section_id" class="form-select d-inline-block" style="width: auto;" onchange="this.form.submit()">
+                    <option value="">-- Toutes les sections --</option>
+                    {% for section in sections_list %}
+                    <option value="{{ section.id }}" {% if section.id == section_id %}selected{% endif %}>
+                        {{ section.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if section_info %}
+    <div class="alert alert-info">
+        <strong>Section:</strong> {{ section_info.name }}
+    </div>
+    {% endif %}
+
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">Filtrer par Promotion</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                {% if is_admin and section_id %}
+                <input type="hidden" name="section_id" value="{{ section_id }}">
+                {% endif %}
+                <div class="col-md-6">
+                    <label class="form-label">Promotion:</label>
+                    <select name="promotion_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- Sélectionner une promotion --</option>
+                        {% for promo in promotions_list %}
+                        <option value="{{ promo.id }}" {% if promo.id == selected_promo_id %}selected{% endif %}>
+                            {{ promo.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_promo_id %}
+        {% if presence_data %}
+        <div class="card mb-4 no-print">
+            <div class="card-header bg-dark text-white">
+                <h6 class="mb-0">Impression</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label for="roomPrintFilter" class="form-label">Imprimer par local</label>
+                        <select id="roomPrintFilter" class="form-select">
+                            <option value="">-- Selectionner un local --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-7 d-flex gap-2">
+                        <button type="button" class="btn btn-outline-primary" onclick="printPromotionPresence()">
+                            Imprimer par promotion
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="printByRoomPresence()">
+                            Imprimer par local
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if presence_data %}
+        {% for presence in presence_data %}
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📅 {{ presence.exam_date }} - {{ presence.exam_label }}</h5>
+            </div>
+            <div class="card-body">
+                {% if presence.rooms %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Local</th>
+                                <th>Total Étudiants</th>
+                                <th>Présents</th>
+                                <th>Absents</th>
+                                <th>Taux Présence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for room in presence.rooms %}
+                            <tr>
+                                <td><strong>{{ room.name }}</strong></td>
+                                <td>{{ room.total_students }}</td>
+                                <td>
+                                    <span class="badge bg-success">
+                                        {{ room.present_count or 0 }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-danger">
+                                        {{ room.total_students - (room.present_count or 0) }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if room.total_students > 0 %}
+                                        {% set taux = (room.present_count or 0) * 100 // room.total_students %}
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar {% if taux >= 80 %}bg-success{% elif taux >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                 role="progressbar" style="width: {{ taux }}%">
+                                                {{ taux }}%
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Aucun local assigné pour cette date.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="alert alert-warning">
+            Aucun examen planifié pour cette promotion.
+        </div>
+        {% endif %}
+    {% else %}
+    <div class="alert alert-info">
+        Sélectionnez une promotion pour voir les présences.
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Synchronisation en temps réel de la page de présence
+document.addEventListener('DOMContentLoaded', function() {
+    const REFRESH_INTERVAL = 30000; // 30 secondes - rafraîchir automatiquement si une promotion est sélectionnée
+    
+    function refreshPresenceData() {
+        // Seulement rafraîchir si une promotion est sélectionnée
+        if (!new URL(window.location).searchParams.has('promotion_id') || 
+            !new URL(window.location).searchParams.get('promotion_id')) {
+            return;
+        }
+        
+        const url = new URL(window.location);
+        url.searchParams.set('_cache_buster', Date.now());
+        
+        fetch(url.toString())
+            .then(response => {
+                if (!response.ok) throw new Error('Network response was not ok');
+                return response.text();
+            })
+            .then(html => {
+                const parser = new DOMParser();
+                const newDoc = parser.parseFromString(html, 'text/html');
+                
+                // Mettre à jour les tables de présence
+                const oldTables = document.querySelectorAll('table');
+                const newTables = newDoc.querySelectorAll('table');
+                
+                for (let i = 0; i < oldTables.length && i < newTables.length; i++) {
+                    if (oldTables[i].innerHTML !== newTables[i].innerHTML) {
+                        oldTables[i].innerHTML = newTables[i].innerHTML;
+                        console.log(`Mise à jour tableau de présence ${i + 1}`);
+                    }
+                }
+                
+                // Mettre à jour les barres de progression
+                const oldProgress = document.querySelectorAll('.progress');
+                const newProgress = newDoc.querySelectorAll('.progress');
+                
+                for (let i = 0; i < oldProgress.length && i < newProgress.length; i++) {
+                    if (oldProgress[i].innerHTML !== newProgress[i].innerHTML) {
+                        oldProgress[i].innerHTML = newProgress[i].innerHTML;
+                    }
+                }
+            })
+            .catch(error => console.error('Erreur rafraîchissement présence:', error));
+    }
+    
+    // Auto-refresh toutes les 30 secondes
+    setInterval(refreshPresenceData, REFRESH_INTERVAL);
+
+    // Construire la liste unique des locaux pour impression par local
+    const roomSelect = document.getElementById('roomPrintFilter');
+    if (roomSelect) {
+        const roomNames = new Set();
+        document.querySelectorAll('table tbody tr td:first-child strong').forEach(el => {
+            const roomName = (el.textContent || '').trim();
+            if (roomName) roomNames.add(roomName);
+        });
+        Array.from(roomNames).sort().forEach(name => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            roomSelect.appendChild(opt);
+        });
+    }
+});
+
+function printPromotionPresence() {
+    window.print();
+}
+
+function printByRoomPresence() {
+    const roomSelect = document.getElementById('roomPrintFilter');
+    if (!roomSelect || !roomSelect.value) {
+        alert('Veuillez selectionner un local.');
+        return;
+    }
+    const selectedRoom = roomSelect.value;
+    const promotionSelect = document.querySelector('select[name="promotion_id"]');
+    const promotionName = promotionSelect ? (promotionSelect.options[promotionSelect.selectedIndex]?.text || '') : '';
+
+    const cards = Array.from(document.querySelectorAll('.card.mb-4'));
+    let blocksHtml = '';
+
+    cards.forEach(card => {
+        const header = card.querySelector('.card-header h5');
+        const tableRows = Array.from(card.querySelectorAll('table tbody tr'));
+        if (!header || tableRows.length === 0) return;
+
+        const matchedRows = tableRows.filter(row => {
+            const roomCell = row.querySelector('td:first-child strong');
+            return roomCell && roomCell.textContent.trim() === selectedRoom;
+        });
+        if (matchedRows.length === 0) return;
+
+        const tableHead = card.querySelector('table thead')?.outerHTML || '';
+        const tableBody = `<tbody>${matchedRows.map(r => r.outerHTML).join('')}</tbody>`;
+        blocksHtml += `
+            <div style="margin-bottom: 20px;">
+                <h4 style="margin-bottom: 10px;">${header.textContent.trim()}</h4>
+                <table border="1" cellpadding="6" cellspacing="0" style="width:100%; border-collapse:collapse;">
+                    ${tableHead}
+                    ${tableBody}
+                </table>
+            </div>
+        `;
+    });
+
+    if (!blocksHtml) {
+        alert('Aucune donnee trouvee pour ce local.');
+        return;
+    }
+
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Presence par local</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                h2, h3, h4 { margin: 0 0 10px 0; }
+                th { background: #f2f2f2; }
+            </style>
+        </head>
+        <body>
+            <h2>Presence par local</h2>
+            <h3>Promotion: ${promotionName}</h3>
+            <h3>Local: ${selectedRoom}</h3>
+            <hr>
+            ${blocksHtml}
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+}
+</script>
+<style>
+@media print {
+    .no-print { display: none !important; }
+}
+</style>
+{% endblock %}

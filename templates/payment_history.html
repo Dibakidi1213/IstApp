@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+    <!-- Header -->
+    <div class="col-md-12">
+        <div class="admin-page-header" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; padding: 2rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
+            <div class="admin-page-header-content">
+                <h1 class="h3 mb-1">💰 Historique des Paiements</h1>
+                <p class="mb-0 opacity-75">Suivi des rémunérations et des règlements des surveillants.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('calculate_payments') }}" class="btn btn-white bg-white text-primary fw-bold px-4 shadow-sm">
+                    🧮 Nouveau Calcul
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="col-md-12">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 border-start border-4 border-warning">
+                    <div class="card-body p-3">
+                        <div class="x-small text-muted text-uppercase fw-bold mb-1">Total Calculé</div>
+                        <div class="h4 mb-0 fw-bold text-warning">{{ "{:,.0f}".format(stats.total_calculated) }} <small>CDF</small></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 border-start border-4 border-success">
+                    <div class="card-body p-3">
+                        <div class="x-small text-muted text-uppercase fw-bold mb-1">Total Payé</div>
+                        <div class="h4 mb-0 fw-bold text-success">{{ "{:,.0f}".format(stats.total_paid) }} <small>CDF</small></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 border-start border-4 border-info">
+                    <div class="card-body p-3">
+                        <div class="x-small text-muted text-uppercase fw-bold mb-1">Total Sessions</div>
+                        <div class="h4 mb-0 fw-bold text-info">{{ stats.total_sessions }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 border-start border-4 border-primary">
+                    <div class="card-body p-3">
+                        <div class="x-small text-muted text-uppercase fw-bold mb-1">Nb. Paiements</div>
+                        <div class="h4 mb-0 fw-bold text-primary">{{ payments|length }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-3">
+                <form method="get" class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label x-small fw-bold text-uppercase opacity-75 mb-1">Surveillant</label>
+                        <select class="form-select form-select-sm" name="supervisor_id" onchange="this.form.submit()">
+                            <option value="">Tous les surveillants</option>
+                            {% for supervisor in supervisors %}
+                            <option value="{{ supervisor['id'] }}" {{ 'selected' if supervisor_id and supervisor_id == supervisor['id'] else '' }}>
+                                {{ supervisor['username'] }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label x-small fw-bold text-uppercase opacity-75 mb-1">Statut</label>
+                        <select class="form-select form-select-sm" name="status" onchange="this.form.submit()">
+                            <option value="">Tous les statuts</option>
+                            <option value="calculated" {{ 'selected' if status == 'calculated' else '' }}>🧮 Calculé</option>
+                            <option value="paid" {{ 'selected' if status == 'paid' else '' }}>💰 Payé</option>
+                            <option value="cancelled" {{ 'selected' if status == 'cancelled' else '' }}>❌ Annulé</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label x-small fw-bold text-uppercase opacity-75 mb-1">Période du</label>
+                        <input type="date" class="form-control form-control-sm" name="start_date" value="{{ start_date or '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label x-small fw-bold text-uppercase opacity-75 mb-1">au</label>
+                        <input type="date" class="form-control form-control-sm" name="end_date" value="{{ end_date or '' }}">
+                    </div>
+                    <div class="col-md-3 text-end">
+                        <button type="submit" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm">🔍 Filtrer</button>
+                        <a href="{{ url_for('payment_history') }}" class="btn btn-light btn-sm px-3 border ms-1">🔄</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payments Table -->
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                {% if payments %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Surveillant</th>
+                                <th>Période d'activité</th>
+                                <th class="text-center">Sess./Jours</th>
+                                <th>Montant Total</th>
+                                <th>Statut</th>
+                                <th class="text-center">Date Calcul</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold text-dark">{{ payment['supervisor_name'] }}</div>
+                                    <div class="x-small text-muted">Ref: #{{ payment['id'] }}</div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-light text-dark border fw-normal">{{ payment['start_date'] }}</span>
+                                        <span class="text-muted small">➔</span>
+                                        <span class="badge bg-light text-dark border fw-normal">{{ payment['end_date'] }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="fw-bold">{{ payment['total_sessions'] }} sess.</div>
+                                    <div class="x-small text-muted">{{ payment['total_days'] }} jrs</div>
+                                </td>
+                                <td>
+                                    <div class="h6 mb-0 fw-bold text-primary">{{ "{:,.0f}".format(payment['total_amount']) }} <small>{{ payment['currency'] }}</small></div>
+                                </td>
+                                <td>
+                                    {% if payment['status'] == 'calculated' %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3">🧮 Calculé</span>
+                                    {% elif payment['status'] == 'paid' %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3">💰 Payé</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3">❌ Annulé</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center x-small text-muted">
+                                    {{ payment['calculated_at'][:16] }}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    {% if payment['status'] == 'calculated' %}
+                                    <div class="d-flex gap-1 justify-content-end">
+                                        <form method="post" action="{{ url_for('mark_payment_paid', payment_id=payment['id']) }}">
+                                            <button type="submit" class="btn btn-sm btn-success fw-bold px-3">💰 Payer</button>
+                                        </form>
+                                        <form method="post" action="{{ url_for('cancel_payment', payment_id=payment['id']) }}" onsubmit="return confirm('Annuler ce paiement ?')">
+                                            <button type="submit" class="btn btn-sm btn-light border text-danger">🗑️</button>
+                                        </form>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted small italic">Verrouillé</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="h1 text-muted mb-3 opacity-25">💰</div>
+                    <h5 class="text-muted">Aucun historique de paiement</h5>
+                    <p class="text-muted small">Les paiements calculés apparaîtront ici.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .x-small { font-size: 0.75rem; }
+    .table th { font-weight: 700; text-transform: uppercase; letter-spacing: 0.025em; font-size: 0.75rem; }
+    .btn-white { background-color: #fff; border-color: #fff; color: var(--primary); }
+</style>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .filter-section {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+    }
+    .badge-payment {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <h2 class="mb-4">💳 Listes des Étudiants par Paiement</h2>
+    
+    <!-- Filtres -->
+    <div class="filter-section">
+        <form method="GET" class="row g-3">
+            <div class="col-md-6">
+                <label for="promotion_id" class="form-label">Sélectionner une Promotion</label>
+                <select name="promotion_id" id="promotion_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Choisir une promotion --</option>
+                    {% for promo in promotions %}
+                    <option value="{{ promo.id }}" {% if promo.id|string == selected_promotion_id %}selected{% endif %}>
+                        {{ promo.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+    </div>
+    
+    {% if students %}
+    <div class="card">
+        <div class="card-header">
+            <strong>{{ students|length }} étudiant(s) trouvé(s)</strong>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Nom Complet</th>
+                            <th>Matricule</th>
+                            <th>Sessions Enrôlées</th>
+                            <th>Montant Total Payé</th>
+                            <th>Paiements Effectués</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td><small class="text-muted">{{ loop.index }}</small></td>
+                            <td><strong>{{ student.full_name }}</strong></td>
+                            <td><code>{{ student.matricule or '-' }}</code></td>
+                            <td>
+                                <span class="badge bg-info">{{ student.enrollment_count or 0 }}</span>
+                            </td>
+                            <td>
+                                {% if student.total_paid %}
+                                    <strong>${{ "%.2f"|format(student.total_paid) }}</strong>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-success badge-payment">{{ student.paid_count or 0 }}</span>
+                            </td>
+                            <td>
+                                {% if student.paid_count > 0 %}
+                                    <span class="badge bg-success">✓ Payé</span>
+                                {% elif student.total_paid and student.total_paid > 0 %}
+                                    <span class="badge bg-warning text-dark">⚠️ Partiel</span>
+                                {% else %}
+                                    <span class="badge bg-danger">✗ Non payé</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% elif selected_promotion_id %}
+    <div class="alert alert-info">
+        Aucun étudiant trouvé pour cette promotion.
+    </div>
+    {% else %}
+    <div class="alert alert-secondary">
+        Sélectionnez une promotion pour afficher la liste des étudiants.
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

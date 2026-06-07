@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .news-detail-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .news-article {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: var(--shadow-md);
+    }
+    .article-meta {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .article-content {
+        line-height: 1.8;
+        font-size: 1.1rem;
+        color: #334155;
+    }
+    .article-badge {
+        padding: 6px 15px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+</style>
+
+<div class="news-detail-container">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('view_news') }}" class="text-decoration-none">Nouvelles</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Détail</li>
+        </ol>
+    </nav>
+
+    <article class="news-article">
+        <div class="mb-3">
+            {% if item.type == 'communique' %}
+            <span class="article-badge bg-danger-subtle text-danger">📢 Communiqué Officiel</span>
+            {% elif item.type == 'publication' %}
+            <span class="article-badge bg-primary-subtle text-primary">📚 Publication Académique</span>
+            {% else %}
+            <span class="article-badge bg-success-subtle text-success">💡 Sujet d'Intérêt</span>
+            {% endif %}
+        </div>
+
+        <h1 class="fw-bold mb-4">{{ item.title }}</h1>
+
+        <div class="article-meta">
+            <div class="avatar-sm bg-light text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 45px; height: 45px;">
+                {{ item.author_name[:2] | upper if item.author_name else 'AD' }}
+            </div>
+            <div>
+                <div class="fw-bold text-dark">{{ item.author_name or 'Administration IST' }}</div>
+                <div class="small text-muted">Publié le {{ item.created_at[:10] }}</div>
+            </div>
+        </div>
+
+        <div class="article-content">
+            {{ item.content | replace('\n', '<br>') | safe }}
+        </div>
+
+        <div class="mt-5 pt-4 border-top">
+            <a href="{{ url_for('view_news') }}" class="btn btn-outline-primary fw-bold">
+                <i class="bi bi-arrow-left me-2"></i> Retour aux nouvelles
+            </a>
+        </div>
+    </article>
+</div>
+
+<style>
+    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.1); }
+    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.1); }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
+</style>
+{% endblock %}

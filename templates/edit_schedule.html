@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 2rem;
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control-premium, .form-select-premium {
+    border-radius: 0.6rem;
+    border: 1px solid #d1d3e2;
+    padding: 0.6rem 1rem;
+  }
+</style>
+
+<div class="container admin-page-container">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="card card-premium">
+        <div class="card-premium-header" style="background: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);">
+          <h5 class="mb-0 fw-bold text-dark">✏️ Modifier l'horaire</h5>
+          <a href="{{ url_for('manage_schedules', section_id=section_id, promotion_id=promotion_id, period=period) }}"
+             class="btn btn-dark btn-sm rounded-pill px-3 fw-bold">Retour</a>
+        </div>
+        <div class="card-premium-body">
+          <div class="d-flex align-items-center mb-4 p-3 bg-light rounded-3 border">
+            <div class="me-4 text-center border-end pe-4">
+              <div class="x-small text-uppercase fw-bold text-muted">Section</div>
+              <div class="fw-bold text-dark">{{ current_section.section_name }}</div>
+            </div>
+            {% if period %}
+            <div class="text-center">
+              <div class="x-small text-uppercase fw-bold text-muted">Session</div>
+              <div class="fw-bold text-primary">{{ period }}</div>
+            </div>
+            {% endif %}
+          </div>
+
+          <form method="POST">
+            <input type="hidden" name="period" value="{{ period or '' }}">
+            
+            <div class="row g-4">
+              <!-- Timing -->
+              <div class="col-md-12">
+                <h6 class="form-label-premium border-bottom pb-2 mb-3">📅 Informations Temporelles</h6>
+                <div class="row g-3">
+                  <div class="col-md-4">
+                    <label class="small fw-bold text-muted">Date de l'examen</label>
+                    <input type="date" name="exam_date" class="form-control form-control-premium" value="{{ schedule.exam_date }}" required>
+                    <div class="form-text text-muted">La date ne peut pas être un dimanche. Choisissez lundi à samedi.</div>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="small fw-bold text-muted">Heure de Début</label>
+                    <input type="time" name="start_time" class="form-control form-control-premium" value="{{ schedule.start_time }}" required>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="small fw-bold text-muted">Heure de Fin</label>
+                    <input type="time" name="end_time" class="form-control form-control-premium" value="{{ schedule.end_time }}" required>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Content -->
+              <div class="col-md-12 mt-4">
+                <h6 class="form-label-premium border-bottom pb-2 mb-3">📝 Détails du Cours et Promotion</h6>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="small fw-bold text-muted">Libellé de l'Examen (UE/EC)</label>
+                    <input type="text" name="exam_label" class="form-control form-control-premium" value="{{ schedule.exam_label }}" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="small fw-bold text-muted">Enseignant responsable</label>
+                    <input type="text" name="teacher" class="form-control form-control-premium" value="{{ schedule.teacher }}" required>
+                  </div>
+                  <div class="col-md-12">
+                    <label class="small fw-bold text-muted">Promotion concernée</label>
+                    <select name="promotion_id" class="form-select form-select-premium" required>
+                      {% for p in promotions_list %}
+                      <option value="{{ p.id }}" {% if current_promotion_id == p.id %}selected{% endif %}>
+                        {{ p.name }}
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {% if can_use_common_prepo or is_common_prepo_schedule %}
+              <div class="col-12 mt-3">
+                <div class="form-check p-3 bg-warning-subtle rounded-3 border border-warning">
+                  <input class="form-check-input ms-0 me-3" type="checkbox" value="1" id="same_prepo_schedule"
+                         name="same_prepo_schedule" {% if is_common_prepo_schedule %}checked{% endif %}>
+                  <label class="form-check-label fw-bold text-dark" for="same_prepo_schedule">
+                    Synchroniser cet horaire avec {{ linked_schedule_label }}
+                  </label>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="mt-5 d-flex gap-2">
+              <button type="submit" class="btn btn-warning btn-premium flex-grow-1 shadow-sm fw-bold">
+                💾 Enregistrer les modifications
+              </button>
+              <a href="{{ url_for('manage_schedules', section_id=section_id, promotion_id=promotion_id, period=period) }}"
+                 class="btn btn-light btn-premium border">Annuler</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Paiements surveillants</h4>
+    <div class="btn-group">
+      <a href="#" class="btn btn-sm btn-primary">Enregistrer paiement</a>
+      <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">🖨️ Imprimer</button>
+    </div>
+  </div>
+
+  {% if payments %}
+  <div class="table-responsive">
+    <table class="table table-sm table-striped">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Surveillant</th>
+          <th>Montant</th>
+          <th>Date</th>
+          <th>Reçu par</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.id }}</td>
+          <td>{{ p.supervisor_name or ('ID:'+ (p.supervisor_id|string)) }}</td>
+          <td>{{ "{:,.0f}".format(p.amount) }} {{ p.currency or 'CDF' }}</td>
+          <td>{{ p.payment_date }}</td>
+          <td>{{ p.received_by_name or '' }}</td>
+          <td>{{ p.notes or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-muted">Aucun paiement de surveillant enregistré pour l'instant.</div>
+  {% endif %}
+</div>
+<style>
+  @media print {
+    .btn, .btn-group { display: none !important; }
+    nav.navbar, footer { display: none !important; }
+  }
+</style>
+{% endblock %}

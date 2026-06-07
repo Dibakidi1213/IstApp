@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+/* Styles pour la validation des champs */
+.is-valid {
+    border-color: #198754 !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23198754' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e") !important;
+}
+
+.is-invalid {
+    border-color: #dc3545 !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e") !important;
+}
+
+.invalid-feedback {
+    display: none;
+    width: 100%;
+    margin-top: 0.25rem;
+    font-size: 0.875em;
+    color: #dc3545;
+}
+
+.is-invalid ~ .invalid-feedback {
+    display: block;
+}
+</style>
+
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">💰 Gestion des avances sur salaire</h5>
+        <p class="text-muted mb-3">Saisissez les montants d'avance pour tous les surveillants</p>
+
+        <form method="post" id="advancesForm">
+          <input type="hidden" name="action" value="bulk_update">
+          <div class="mb-3">
+            <label class="form-label">Motif général (optionnel)</label>
+            <input type="text" class="form-control" name="general_reason" placeholder="Motif commun pour toutes les avances">
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-striped table-hover">
+              <thead class="table-dark">
+                <tr>
+                  <th>Surveillant</th>
+                  <th>Montant d'avance</th>
+                  <th>Devise</th>
+                  <th>Avance actuelle</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for supervisor in supervisors %}
+                <tr>
+                  <td>
+                    <strong>{{ supervisor['username'] }}</strong>
+                    <input type="hidden" name="supervisor_ids" value="{{ supervisor['id'] }}">
+                  </td>
+                  <td>
+                    <input type="number" step="0.01" min="0" class="form-control amount-input"
+                           name="amounts" placeholder="0.00" data-supervisor-id="{{ supervisor['id'] }}">
+                    <div class="invalid-feedback"></div>
+                  </td>
+                  <td>
+                    <select class="form-select currency-select" name="currencies">
+                      <option value="CDF" selected>CDF</option>
+                      <option value="USD">USD</option>
+                    </select>
+                  </td>
+                  <td>
+                    {% set current_advance = supervisor.get('current_advance', {}) %}
+                    {% if current_advance %}
+                      <span class="text-success">
+                        {{ "{:,.0f}".format(current_advance['amount']) }} {{ current_advance['currency'] }}
+                      </span>
+                    {% else %}
+                      <span class="text-muted">-</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if current_advance %}
+                      {% if current_advance['status'] == 'active' %}
+                        <span class="badge bg-success">✅ Active</span>
+                      {% elif current_advance['status'] == 'used' %}
+                        <span class="badge bg-info">🔄 Utilisée</span>
+                      {% else %}
+                        <span class="badge bg-secondary">❌ Annulée</span>
+                      {% endif %}
+                    {% else %}
+                      <span class="badge bg-light">📝 Aucune</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <div>
+              <button type="button" class="btn btn-outline-secondary" onclick="clearAllAmounts()">
+                🗑️ Tout effacer
+              </button>
+              <button type="button" class="btn btn-outline-info" onclick="setSameAmount()">
+                🔄 Même montant pour tous
+              </button>
+            </div>
+            <button type="submit" class="btn btn-success btn-lg">
+              💾 Valider toutes les avances
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('advancesForm');
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Valider tous les champs de montant
+        let hasErrors = false;
+        let hasAdvances = false;
+        let advanceCount = 0;
+        let summaryText = "";
+        
+        // Collecter les données et valider
+        const supervisorRows = document.querySelectorAll('tbody tr');
+        
+        supervisorRows.forEach(row => {
+            const supervisorId = row.querySelector('input[name="supervisor_ids"]').value;
+            const amountInput = row.querySelector('.amount-input');
+            const currencySelect = row.querySelector('.currency-select');
+            const supervisorName = row.querySelector('strong').textContent;
+            
+            const amount = amountInput.value.trim();
+            
+            if (amount && parseFloat(amount) > 0) {
+                // Valider le montant
+                if (!validateAmountInput(amountInput, true)) {
+                    hasErrors = true;
+                    return;
+                }
+                
+                summaryText += `${supervisorName}: ${parseFloat(amount).toLocaleString()} ${currencySelect.value}\n`;
+                advanceCount++;
+                hasAdvances = true;
+            }
+        });
+        
+        if (hasErrors) {
+            alert('Veuillez corriger les erreurs dans les champs de montant.');
+            return;
+        }
+        
+        if (!hasAdvances) {
+            alert('Veuillez saisir au moins un montant d\'avance.');
+            return;
+        }
+        
+        // Demander confirmation
+        if (confirm(`Êtes-vous sûr de vouloir enregistrer ${advanceCount} avance(s) ?\n\nRésumé:\n${summaryText}`)) {
+            // Soumettre le formulaire
+            form.submit();
+        }
+    });
+    
+    // Validation en temps réel
+    document.querySelectorAll('.amount-input').forEach(input => {
+        input.addEventListener('blur', function() {
+            validateAmountInput(this, false);
+        });
+        
+        input.addEventListener('input', function() {
+            // Enlever les classes de validation pendant la saisie
+            this.classList.remove('is-invalid', 'is-valid');
+        });
+    });
+});
+
+function validateAmountInput(input, isSubmit = false) {
+    const value = input.value.trim();
+    const errorDiv = input.parentElement.querySelector('.invalid-feedback');
+    
+    // Réinitialiser les classes
+    input.classList.remove('is-invalid', 'is-valid');
+    if (errorDiv) errorDiv.textContent = '';
+    
+    if (value === '') {
+        // Champ vide - valide seulement si ce n'est pas une soumission
+        if (!isSubmit) return true;
+        return true; // Les champs vides sont acceptés (optionnels)
+    }
+    
+    // Vérifier si c'est un nombre
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) {
+        input.classList.add('is-invalid');
+        if (errorDiv) errorDiv.textContent = 'Veuillez saisir un nombre valide.';
+        return false;
+    }
+    
+    // Vérifier si positif
+    if (numValue < 0) {
+        input.classList.add('is-invalid');
+        if (errorDiv) errorDiv.textContent = 'Le montant doit être positif.';
+        return false;
+    }
+    
+    // Vérifier si c'est un nombre décimal valide (max 2 décimales)
+    if (!/^\d+(\.\d{1,2})?$/.test(value)) {
+        input.classList.add('is-invalid');
+        if (errorDiv) errorDiv.textContent = 'Maximum 2 décimales autorisées.';
+        return false;
+    }
+    
+    // Si tout est valide et qu'il y a une valeur
+    if (numValue > 0) {
+        input.classList.add('is-valid');
+    }
+    return true;
+}
+
+function clearAllAmounts() {
+    document.querySelectorAll('.amount-input').forEach(input => {
+        input.value = '';
+        input.classList.remove('is-invalid', 'is-valid');
+        const errorDiv = input.parentElement.querySelector('.invalid-feedback');
+        if (errorDiv) errorDiv.textContent = '';
+    });
+}
+
+function setSameAmount() {
+    const inputs = document.querySelectorAll('.amount-input');
+    
+    if (inputs.length === 0) {
+        alert('Aucun champ de montant trouvé.');
+        return;
+    }
+    
+    const amount = prompt('Entrez le montant à appliquer à tous les surveillants:');
+    
+    if (amount !== null) {
+        const trimmedAmount = amount.trim();
+        
+        if (trimmedAmount === '') {
+            clearAllAmounts();
+            return;
+        }
+        
+        const numAmount = parseFloat(trimmedAmount);
+        
+        if (isNaN(numAmount)) {
+            alert('Veuillez saisir un nombre valide.');
+            return;
+        }
+        
+        if (numAmount < 0) {
+            alert('Le montant doit être positif.');
+            return;
+        }
+        
+        if (!/^\d+(\.\d{1,2})?$/.test(trimmedAmount)) {
+            alert('Maximum 2 décimales autorisées.');
+            return;
+        }
+        
+        inputs.forEach(input => {
+            input.value = numAmount.toString();
+            validateAmountInput(input, false);
+        });
+        
+        alert(`Montant ${numAmount} appliqué à ${inputs.length} surveillant(s)`);
+    }
+}
+</script>
+{% endblock %}

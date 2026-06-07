@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 1.5rem;
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.2);
+  }
+
+  .table-premium {
+    margin-bottom: 0;
+  }
+
+  .table-premium thead th {
+    background-color: #f8f9fc;
+    border-bottom: 2px solid #e3e6f0;
+    color: #4e73df;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1rem;
+    padding: 1rem;
+  }
+
+  .table-premium tbody td {
+    padding: 1.2rem 1rem;
+    vertical-align: middle;
+    color: #5a5c69;
+    border-bottom: 1px solid #e3e6f0;
+  }
+
+  .session-icon-circle {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.2) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4e73df;
+    font-size: 1.3rem;
+  }
+
+  .badge-session-type {
+    border-radius: 50px;
+    padding: 0.35em 1em;
+    font-weight: 700;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+
+  .badge-promo {
+    background-color: #f8f9fc;
+    border: 1px solid #e3e6f0;
+    color: #4e73df;
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control-premium, .form-select-premium {
+    border-radius: 0.6rem;
+    border: 1px solid #d1d3e2;
+    padding: 0.6rem 1rem;
+  }
+
+  .action-btn {
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    transition: all 0.2s;
+    border: 1px solid #e3e6f0;
+    background: white;
+  }
+
+  .action-btn:hover {
+    background-color: #f8f9fc;
+    border-color: #4e73df;
+    color: #4e73df;
+    transform: translateY(-2px);
+  }
+</style>
+
+<div class="container admin-page-container">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="d-sm-flex align-items-center justify-content-between">
+        <div>
+          <h1 class="h3 mb-0 text-gray-800 fw-bold">🎓 Sessions d'Examens</h1>
+          <p class="text-muted mb-0">Planifiez et gérez les périodes d'évaluations académiques.</p>
+        </div>
+        <div class="text-end">
+          <div class="badge bg-primary rounded-pill px-3 py-2 shadow-sm">
+            {{ exams|length }} Sessions Actives
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Formulaire de création -->
+    <div class="col-lg-4">
+      <div class="card card-premium h-100">
+        <div class="card-premium-header" style="background: white; border-bottom: 1px solid #e3e6f0;">
+          <h6 class="mb-0 text-primary fw-bold">➕ Nouvelle Session</h6>
+        </div>
+        <div class="card-premium-body">
+          <div id="form-alert"></div>
+          <form id="exam-form" method="post">
+            <div class="mb-4">
+              <label class="form-label-premium">Nom de la session *</label>
+              <input class="form-control form-control-premium" name="label" placeholder="Ex: Session Ordinaire 2026" required>
+            </div>
+            <div class="mb-4">
+              <label class="form-label-premium">Période (Vacation) *</label>
+              <select class="form-select form-select-premium" name="session_type" required>
+                <option value="">-- Choisir --</option>
+                <option value="Jour">🌅 Jour</option>
+                <option value="Soir" selected>🌑 Soir</option>
+              </select>
+            </div>
+            <div class="mb-4">
+              <label class="form-label-premium d-flex justify-content-between">
+                <span>Promotions concernées *</span>
+                <span class="text-muted lowercase small fw-normal">Ctrl + Clic</span>
+              </label>
+              <select class="form-select form-select-premium" name="promotion_ids" multiple size="8" required style="height: auto;">
+                {% for promo in promotions %}
+                {% set taken = unavailable_promo_map.get(promo.id) if unavailable_promo_map is defined else None %}
+                <option value="{{ promo.id }}" {% if taken %}disabled{% endif %}>
+                  {{ promo.name }}{% if taken %} (Indisponible){% endif %}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-premium w-100 shadow-sm mt-2">
+              ✓ Créer la Session
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des sessions -->
+    <div class="col-lg-8">
+      <div class="card card-premium h-100">
+        <div class="card-premium-header">
+          <h6 class="mb-0 fw-bold">📋 Liste des Sessions Programmées</h6>
+        </div>
+        <div class="card-body p-0">
+          {% if exams %}
+          <div class="table-responsive">
+            <table class="table table-premium align-middle">
+              <thead>
+                <tr>
+                  <th>Session & Libellé</th>
+                  <th>Période</th>
+                  <th>Promotions</th>
+                  <th class="text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in exams %}
+                <tr data-exam-id="{{ e['id'] }}">
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center">
+                      <div class="session-icon-circle me-3">
+                        <span>🎓</span>
+                      </div>
+                      <div>
+                        <div class="fw-bold text-primary fs-5 mb-0" style="line-height: 1.2;">{{ e['label'] }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-session-type {% if e['session_type'] in ['Matin', 'Jour'] %}bg-info-subtle text-info border-info-subtle{% else %}bg-warning-subtle text-warning-emphasis border-warning-subtle{% endif %} border">
+                      {% if e['session_type'] in ['Matin', 'Jour'] %}
+                        🌅 JOUR
+                      {% elif e['session_type'] in ['Après-midi', 'Soir'] %}
+                        🌑 SOIR
+                      {% else %}
+                        {{ e['session_type'] or 'NON DÉFINIE' }}
+                      {% endif %}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      {% if e['promotion_names'] %}
+                        {% for promo_name in e['promotion_names'].split(',') %}
+                        <span class="badge-promo">{{ promo_name.strip() }}</span>
+                        {% endfor %}
+                      {% else %}
+                        <span class="text-muted small">Aucune</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td class="pe-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                      <a href="{{ url_for('edit_exam', exam_id=e['id']) }}" class="action-btn text-primary" title="Modifier">
+                        ✏️
+                      </a>
+                      <a href="{{ url_for('delete_exam', exam_id=e['id']) }}" class="action-btn text-danger delete-exam-btn" data-exam-label="{{ e['label'] }}" title="Supprimer">
+                        🗑️
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <div class="mb-3 fs-1 opacity-25">🎓</div>
+            <h5 class="text-muted fw-bold">Aucune session enregistrée</h5>
+            <p class="text-muted small">Commencez par planifier une session d'examen.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('exam-form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var formData = new FormData(form);
+            var alertDiv = document.getElementById('form-alert');
+            
+            fetch('{{ url_for('exams') }}', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload(); 
+                } else {
+                    alertDiv.innerHTML = '<div class="alert alert-danger small py-2 rounded-3">' + data.message + '</div>';
+                }
+            })
+            .catch(error => {
+                alertDiv.innerHTML = '<div class="alert alert-danger small py-2 rounded-3">Erreur de connexion.</div>';
+            });
+        });
+    }
+    
+    document.querySelectorAll('.delete-exam-btn').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            if (!confirm('Voulez-vous vraiment supprimer cette session ?')) e.preventDefault();
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .nav-tabs-premium {
+    border-bottom: 2px solid #e3e6f0;
+    gap: 1rem;
+    padding: 0 1rem;
+  }
+
+  .nav-tabs-premium .nav-link {
+    border: none;
+    color: #858796;
+    font-weight: 700;
+    padding: 1rem 1.5rem;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+  }
+
+  .nav-tabs-premium .nav-link:hover {
+    color: #4e73df;
+    background: rgba(78, 115, 223, 0.05);
+  }
+
+  .nav-tabs-premium .nav-link.active {
+    color: #4e73df;
+    border-bottom-color: #4e73df;
+    background: transparent;
+  }
+
+  .system-info-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 1rem 0;
+    border-bottom: 1px solid #f8f9fc;
+  }
+
+  .system-info-label {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.85rem;
+  }
+
+  .system-info-value {
+    color: #5a5c69;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: 600;
+  }
+
+  .update-pulse {
+    width: 12px;
+    height: 12px;
+    background: #1cc88a;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+    box-shadow: 0 0 0 rgba(28, 200, 138, 0.4);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(28, 200, 138, 0.4);
+    }
+
+    70% {
+      box-shadow: 0 0 0 10px rgba(28, 200, 138, 0);
+    }
+
+    100% {
+      box-shadow: 0 0 0 0 rgba(28, 200, 138, 0);
+    }
+  }
+
+  .btn-update {
+    background: var(--primary-gradient);
+    color: white;
+    border: none;
+    border-radius: 0.75rem;
+    padding: 1rem 2rem;
+    font-weight: 800;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(78, 115, 223, 0.3);
+  }
+
+  .btn-update:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(78, 115, 223, 0.4);
+    color: white;
+  }
+
+  .about-logo-container {
+    background: linear-gradient(135deg, #f8f9fc 0%, #ffffff 100%);
+    border-radius: 2rem;
+    padding: 3rem;
+    text-align: center;
+    border: 1px solid #e3e6f0;
+  }
+</style>
+
+<div class="container admin-page-container">
+  <div class="row mb-4">
+    <div class="col-12">
+      <h1 class="h3 mb-0 text-gray-800 fw-bold">🖥️ Système & À propos</h1>
+      <p class="text-muted">Configuration globale, maintenance et informations sur l'application.</p>
+    </div>
+  </div>
+
+  <div class="card card-premium">
+    <div class="card-header bg-white p-0">
+      <ul class="nav nav-tabs nav-tabs-premium" id="systemTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users-pane" type="button"
+            role="tab">Gestion des Utilisateurs</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="info-tab" data-bs-toggle="tab" data-bs-target="#info-pane" type="button"
+            role="tab">Informations</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="update-tab" data-bs-toggle="tab" data-bs-target="#update-pane" type="button"
+            role="tab">Mise à jour</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="maintenance-tab" data-bs-toggle="tab" data-bs-target="#maintenance-pane"
+            type="button" role="tab">Archivage & Maintenance</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="about-tab" data-bs-toggle="tab" data-bs-target="#about-pane" type="button"
+            role="tab">À propos</button>
+        </li>
+      </ul>
+    </div>
+    <div class="card-body p-4">
+      <div class="tab-content" id="systemTabsContent">
+        <!-- Tab: Gestion des Utilisateurs -->
+        <div class="tab-pane fade show active" id="users-pane" role="tabpanel">
+            <div class="row align-items-center mb-4">
+                <div class="col-md-8">
+                    <h5 class="fw-bold text-dark mb-1">👥 Comptes & Accès</h5>
+                    <p class="text-muted small">Gérez les administrateurs, agents, percepteurs et étudiants.</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="{{ url_for('manage_users') }}" class="btn btn-primary btn-premium shadow-sm">
+                        ⚙️ Ouvrir la console de gestion
+                    </a>
+                </div>
+            </div>
+            
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="p-4 border rounded-4 bg-light bg-opacity-50 h-100">
+                        <h6 class="fw-bold mb-3">🛠️ Actions Rapides</h6>
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-3">
+                                <a href="{{ url_for('manage_users') }}?role=admin" class="text-decoration-none d-flex align-items-center">
+                                    <span class="badge bg-danger rounded-circle p-2 me-3"><i class="bi bi-shield-lock"></i></span>
+                                    <div class="text-dark fw-bold">Administrateurs du système</div>
+                                </a>
+                            </li>
+                            <li class="mb-3">
+                                <a href="{{ url_for('manage_users') }}?role=agent" class="text-decoration-none d-flex align-items-center">
+                                    <span class="badge bg-primary rounded-circle p-2 me-3"><i class="bi bi-person-badge"></i></span>
+                                    <div class="text-dark fw-bold">Agents & Secrétaires</div>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ url_for('manage_users') }}?role=student" class="text-decoration-none d-flex align-items-center">
+                                    <span class="badge bg-success rounded-circle p-2 me-3"><i class="bi bi-mortarboard"></i></span>
+                                    <div class="text-dark fw-bold">Comptes Étudiants</div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-4 border rounded-4 h-100">
+                        <h6 class="fw-bold mb-3">💡 Aide à la gestion</h6>
+                        <p class="small text-muted mb-3">La console de gestion permet de réinitialiser les mots de passe, de changer les rôles et de suspendre des comptes si nécessaire.</p>
+                        <div class="alert alert-warning border-0 shadow-none x-small mb-0">
+                            <i class="bi bi-exclamation-triangle me-2"></i> Soyez prudent lors de la modification des privilèges administrateur.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Informations -->
+        <div class="tab-pane fade" id="info-pane" role="tabpanel">
+          <h5 class="fw-bold text-dark mb-4">Statut du Serveur</h5>
+          <div class="row">
+            <div class="col-md-6">
+              <div class="system-info-item">
+                <span class="system-info-label">Système d'Exploitation</span>
+                <span class="system-info-value">{{ sys_info.os }}</span>
+              </div>
+              <div class="system-info-item">
+                <span class="system-info-label">Version Python</span>
+                <span class="system-info-value">{{ sys_info.python }}</span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="system-info-item">
+                <span class="system-info-label">Version de l'App</span>
+                <span class="system-info-value">{{ sys_info.version }}</span>
+              </div>
+              <div class="system-info-item">
+                <span class="system-info-label">Taille de la Base de Données</span>
+                <span class="system-info-value">{{ sys_info.db_size }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 p-3 bg-light rounded-3 small text-muted">
+            <i class="bi bi-info-circle me-2"></i> Ces informations sont utiles pour le support technique en cas de
+            problème de performance.
+          </div>
+        </div>
+
+        <!-- Tab: Mise à jour -->
+        <div class="tab-pane fade" id="update-pane" role="tabpanel">
+          <div class="text-center py-5">
+            <div class="mb-4">
+              <div class="update-pulse"></div>
+              <span class="fw-bold text-success">Votre système est sécurisé</span>
+            </div>
+            <h3 class="fw-bold text-dark mb-2">Version Actuelle : {{ sys_info.version }}</h3>
+            <p class="text-muted mb-5">Dernière vérification : Aujourd'hui à {{ now_time }}</p>
+
+            <form action="{{ url_for('system_update') }}" method="POST" id="updateForm">
+              <button type="submit" class="btn btn-update" onclick="startUpdateSimulation(event)">
+                🚀 Vérifier les mises à jour
+              </button>
+            </form>
+
+            <div id="updateStatus" class="mt-4" style="display:none;">
+              <div class="spinner-border text-primary mb-2" role="status"></div>
+              <p class="text-primary fw-bold">Recherche de nouvelles versions sur le serveur...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Archivage & Maintenance -->
+        <div class="tab-pane fade" id="maintenance-pane" role="tabpanel">
+          <h5 class="fw-bold text-dark mb-4">Outils de Maintenance</h5>
+          <div class="row g-4">
+            <div class="col-md-6">
+              <div class="p-3 border rounded-3 h-100 bg-white">
+                <h6 class="fw-bold text-primary mb-3">📁 Archivage des Sessions</h6>
+                <p class="small text-muted mb-4">Déplacez les données des sessions terminées vers les archives pour
+                  alléger le système.</p>
+                <div class="d-grid gap-2">
+                  <a href="{{ url_for('archive_assignments') }}" class="btn btn-outline-primary btn-sm">Archiver
+                    Étudiants</a>
+                  <a href="{{ url_for('archive_supervisor_assignments') }}" class="btn btn-outline-info btn-sm">Archiver
+                    Surveillants</a>
+                  <a href="{{ url_for('view_archives') }}" class="btn btn-light btn-sm border">Consulter les
+                    Archives</a>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 border rounded-3 h-100 bg-white">
+                <h6 class="fw-bold text-success mb-3">💾 Base de Données</h6>
+                <p class="small text-muted mb-4">Gérez les sauvegardes et la santé de votre base de données SQL.</p>
+                <div class="d-grid gap-2">
+                  <a href="{{ url_for('backup_database') }}" class="btn btn-success btn-sm text-white">Créer une
+                    Sauvegarde</a>
+                  <a href="{{ url_for('manage_backups') }}" class="btn btn-outline-success btn-sm">Gérer les Fichiers
+                    (.bak)</a>
+                  <a href="{{ url_for('reset_data') }}" class="btn btn-outline-danger btn-sm mt-2"
+                    onclick="return confirm('ATTENTION: Cette action effacera TOUTES les données ! Confirmer ?')">Réinitialiser
+                    le Système</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: À propos -->
+        <div class="tab-pane fade" id="about-pane" role="tabpanel">
+          <div class="about-logo-container mb-4">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo ISTA" style="height: 120px;"
+              class="mb-3">
+            <h2 class="fw-bold text-primary mb-1">IST_ÉLISTUD EXAM</h2>
+            <p class="text-muted">Système de Gestion de l'Éligibilité et des Examens</p>
+            <hr class="w-25 mx-auto">
+            <p class="fw-bold text-dark mt-3">INSTITUT SUPERIEUR TECHNIQUE</p>
+            <p class="text-muted small">Mbanza ngungu, RDC</p>
+          </div>
+          <div class="row text-center g-4">
+            <div class="col-md-4">
+              <div class="p-3 border rounded-3 bg-white h-100">
+                <h6 class="fw-bold text-primary">Développement</h6>
+                <p class="small text-muted mb-0">Equipe Technique JNC_Info</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="p-3 border rounded-3 bg-white h-100">
+                <h6 class="fw-bold text-primary">Support</h6>
+                <p class="small text-muted mb-0">jnc_info@gmail.com</p>
+                <p class="small text-muted mb-0">+243 897676494 - 999128603</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="p-3 border rounded-3 bg-white h-100">
+                <h6 class="fw-bold text-primary">Licence</h6>
+                <p class="small text-muted mb-0">Propriété de l'IST Mbanza ngungu</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="mt-5 p-4 border rounded-4 bg-primary bg-opacity-10 text-center">
+            <h5 class="fw-bold text-primary mb-3">Besoin d'aide ?</h5>
+            <p class="text-muted mb-4">Consultez notre documentation complète pour maîtriser toutes les fonctionnalités de l'application.</p>
+            <a href="{{ url_for('static', filename='docs/guide_utilisation.pdf') }}" class="btn btn-primary px-4 py-2 fw-bold shadow-sm" download>
+                <i class="bi bi-file-earmark-pdf me-2"></i> Télécharger le Guide d'Utilisation (PDF)
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function startUpdateSimulation(e) {
+    e.preventDefault();
+    const btn = e.target.closest('button');
+    const status = document.getElementById('updateStatus');
+
+    btn.style.display = 'none';
+    status.style.display = 'block';
+
+    setTimeout(() => {
+      document.getElementById('updateForm').submit();
+    }, 2000);
+  }
+</script>
+{% endblock %}

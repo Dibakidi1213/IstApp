@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .rates-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 1.5rem;
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.2);
+  }
+
+  .table-premium {
+    margin-bottom: 0;
+  }
+
+  .table-premium thead th {
+    background-color: #f8f9fc;
+    border-bottom: 2px solid #e3e6f0;
+    color: #4e73df;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1rem;
+    padding: 1rem;
+  }
+
+  .table-premium tbody td {
+    padding: 1.2rem 1rem;
+    vertical-align: middle;
+    color: #5a5c69;
+    border-bottom: 1px solid #e3e6f0;
+  }
+
+  .badge-session {
+    border-radius: 0.5rem;
+    padding: 0.4em 0.8em;
+    font-weight: 600;
+    font-size: 0.75rem;
+    background-color: rgba(78, 115, 223, 0.1);
+    color: #4e73df;
+  }
+
+  .session-icon-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.2) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4e73df;
+    font-size: 1.2rem;
+  }
+
+  .global-scope-pill {
+    display: inline-block;
+    background-color: #f8f9fc;
+    border: 1px solid #e3e6f0;
+    border-radius: 50px;
+    padding: 2px 10px;
+    font-size: 0.7rem;
+    color: #858796;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  .amount-text {
+    font-weight: 800;
+    color: #1cc88a;
+    font-size: 1.1rem;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control-premium, .form-select-premium {
+    border-radius: 0.6rem;
+    border: 1px solid #d1d3e2;
+    padding: 0.6rem 1rem;
+  }
+
+  .action-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    margin-left: 0.25rem;
+    transition: all 0.2s;
+  }
+
+  .collapse-edit {
+    background-color: #f8f9fc;
+    border-radius: 0.75rem;
+    margin: 1rem;
+    padding: 1.25rem;
+    border: 1px dashed #4e73df;
+  }
+</style>
+
+<div class="container rates-container">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <div>
+          <h1 class="h3 mb-0 text-gray-800 fw-bold">⚙️ Tarifs d'Enrôlement</h1>
+          <p class="text-muted mb-0">Configurez le prix unique par session (applicable aux périodes Jour et Soir).</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('enrollment_payment') }}" class="btn btn-sm btn-outline-primary shadow-sm mt-3 mt-sm-0" style="border-radius: 0.5rem;">
+            💳 Retour au Paiement
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Formulaire d'ajout -->
+    <div class="col-lg-12">
+      <div class="card card-premium mb-4">
+        <div class="card-premium-header" style="background: white; border-bottom: 1px solid #e3e6f0;">
+          <h6 class="mb-0 text-primary fw-bold">➕ Définir un tarif par session</h6>
+        </div>
+        <div class="card-premium-body bg-light">
+          <form method="post">
+            <input type="hidden" name="action" value="create">
+            <div class="row g-3 align-items-end">
+              <div class="col-md-6">
+                <label class="form-label-premium">Choisir la Session (Libellé)</label>
+                <select class="form-select form-select-premium" name="exam_label" required>
+                  <option value="">-- Sélectionner une session --</option>
+                  {% for exam in exams %}
+                  <option value="{{ exam.label }}">
+                    {{ exam.label }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <small class="text-muted">Le tarif s'appliquera automatiquement à toutes les promotions et périodes de cette session.</small>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label-premium">Montant unique (CDF)</label>
+                <div class="input-group">
+                  <input type="number" class="form-control form-control-premium" name="amount" step="0.01" min="0" placeholder="0.00" required>
+                  <span class="input-group-text bg-white border-left-0" style="border-radius: 0 0.6rem 0.6rem 0;">CDF</span>
+                </div>
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-premium w-100 shadow-sm">Enregistrer</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des tarifs -->
+    <div class="col-lg-12">
+      <div class="card card-premium">
+        <div class="card-premium-header">
+          <h6 class="mb-0 fw-bold">📋 Tarifs Session par Session</h6>
+        </div>
+        <div class="card-body p-0">
+          {% if rates %}
+          <div class="table-responsive">
+            <table class="table table-premium">
+              <thead>
+                <tr>
+                  <th>Session / Libellé d'Examen</th>
+                  <th class="text-end">Montant Unique</th>
+                  <th class="text-center">Dernière Modification</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rate in rates %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <div class="session-icon-circle me-3">
+                        <span style="opacity: 0.9;">📝</span>
+                      </div>
+                      <div>
+                        <div class="fw-bold text-dark fs-6">{{ rate.exam_label }}</div>
+                        <div class="global-scope-pill">
+                          <span class="me-1">🌐</span> Application globale (Jour/Soir)
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-end">
+                    <span class="amount-text">{{ "{:,.0f}".format(rate.amount) }}</span>
+                    <span class="text-muted small ms-1">{{ rate.currency }}</span>
+                  </td>
+                  <td class="text-center small text-muted">
+                    {{ rate.updated_at[:10] if rate.updated_at else '-' }}
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary action-btn" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#edit_{{ rate.id }}" title="Modifier">
+                      ✏️
+                    </button>
+                    <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce tarif pour toute la session ?');">
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="rate_id" value="{{ rate.id }}">
+                      <button class="btn btn-sm btn-outline-danger action-btn" type="submit" title="Supprimer">🗑️</button>
+                    </form>
+                  </td>
+                </tr>
+                <!-- Zone de modification (collapse) -->
+                <tr class="collapse" id="edit_{{ rate.id }}">
+                  <td colspan="4">
+                    <div class="collapse-edit">
+                      <h6 class="fw-bold mb-3 small text-primary">Mise à jour du tarif global : {{ rate.exam_label }}</h6>
+                      <form method="post">
+                        <input type="hidden" name="action" value="update">
+                        <input type="hidden" name="rate_id" value="{{ rate.id }}">
+                        <div class="row g-3 align-items-end">
+                          <div class="col-md-8">
+                            <label class="form-label-premium">Nouveau Montant Unique (CDF)</label>
+                            <input type="number" class="form-control form-control-premium" name="amount" value="{{ rate.amount }}" step="0.01" min="0" required>
+                          </div>
+                          <div class="col-md-4">
+                            <button type="submit" class="btn btn-success btn-premium w-100 shadow-sm">
+                              💾 Mettre à jour
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="card-body text-center py-5">
+            <div class="mb-3 fs-1">🏷️</div>
+            <h5 class="text-gray-500">Aucun tarif global défini</h5>
+            <p class="text-muted">Définissez un tarif par libellé pour simplifier la gestion Jour/Soir.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

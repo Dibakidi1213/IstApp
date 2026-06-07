@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-body" id="report-content">
+        <!-- En-tête ISTA -->
+        <div class="text-center mb-4">
+          <div class="row">
+            <div class="col-md-2">
+              <!-- Espace pour le logo -->
+              <div style="height: 80px; border: 1px dashed #ccc; display: flex; align-items: center; justify-content: center;">
+                <strong>LOGO ISTA</strong>
+              </div>
+            </div>
+            <div class="col-md-8">
+              <h3 class="mb-1">INSTITUT SUPÉRIEUR DE TECHNIQUES APPLIQUÉES</h3>
+              <h4 class="mb-1">IST Mbanza ngungu</h4>
+              <p class="mb-0">Rapport de paiement des surveillants d'examens</p>
+            </div>
+            <div class="col-md-2">
+              <!-- Espace pour un autre élément -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Informations de la période -->
+        <div class="row mb-4">
+          <div class="col-md-6">
+            <strong>Période:</strong> {{ exam_label }}<br>
+            <strong>Dates:</strong> Du {{ start_date }} au {{ end_date }}
+          </div>
+          <div class="col-md-6 text-end">
+            <strong>Rapport N°:</strong> {{ report_number }}
+          </div>
+        </div>
+
+        <!-- Tableau des paiements -->
+        <div class="table-responsive">
+          <table class="table table-bordered">
+            <thead class="table-dark">
+              <tr>
+                <th class="text-center" style="width: 60px;">N°</th>
+                <th>Nom complet du surveillant</th>
+                <th class="text-center" style="width: 80px;">Jours</th>
+                <th class="text-center" style="width: 80px;">Périodes</th>
+                <th class="text-center" style="width: 120px;">Montant journalier</th>
+                <th class="text-center" style="width: 120px;">Montant total</th>
+                <th style="width: 150px;">Signature du surveillant</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for payment in payments %}
+              <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td><strong>{{ payment['username'] }}</strong></td>
+                <td class="text-center">{{ payment['total_days'] }}</td>
+                <td class="text-center">{{ payment['total_sessions'] }}</td>
+                <td class="text-center">{{ "{:,.0f}".format(payment['amount_per_day']) }} CDF</td>
+                <td class="text-center"><strong>{{ "{:,.0f}".format(payment['net_amount']) }} CDF</strong></td>
+                <td style="height: 40px;">
+                  <!-- Espace pour signature -->
+                  <div style="border-bottom: 1px solid #000; height: 30px;"></div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="table-dark">
+                <th colspan="5" class="text-end">TOTAL:</th>
+                <th class="text-center"><strong>{{ "{:,.0f}".format(total_net_amount) }} CDF</strong></th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Signatures -->
+        <div class="row mt-5">
+          <div class="col-md-6">
+            <div class="text-center">
+              <p><strong>Signature du responsable des paiements</strong></p>
+              <div style="border-bottom: 1px solid #000; height: 60px; margin-top: 40px;"></div>
+              <p class="mt-2">Nom et qualité</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-center">
+              <p><strong>Visa de l'administration</strong></p>
+              <div style="border-bottom: 1px solid #000; height: 60px; margin-top: 40px;"></div>
+              <p class="mt-2">Directeur de l'IST Mbanza ngungu</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Informations supplémentaires -->
+        <div class="mt-4">
+          <p><strong>Nombre total de surveillants:</strong> {{ total_supervisors }}</p>
+          <p><strong>Montant total à payer:</strong> {{ "{:,.0f}".format(total_amount) }} CDF</p>
+          <p><strong>Date de génération:</strong> {{ "now"|strftime("%d - %m - %Y") }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row mt-3">
+  <div class="col-12 text-center">
+    <button onclick="window.print()" class="btn btn-primary">
+      🖨️ Imprimer le rapport
+    </button>
+    <a href="{{ url_for('generate_signed_report') }}" class="btn btn-outline-secondary">
+      🔄 Nouveau rapport
+    </a>
+  </div>
+</div>
+
+<style media="print">
+  .btn, .card { display: none !important; }
+  body { background: white !important; margin: 20px; }
+  #report-content { box-shadow: none !important; border: none !important; }
+  .table { margin-bottom: 20px; }
+</style>
+
+<script>
+// Auto-print si demandé
+if (window.location.search.includes('print=1')) {
+    window.print();
+}
+</script>
+{% endblock %}

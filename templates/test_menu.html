@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TEST - Présence Cours Menu</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .test-box { border: 2px solid #0d6efd; padding: 15px; margin: 15px 0; border-radius: 8px; }
+        .success { background: #d4edda; border-color: #28a745; }
+        .error { background: #f8d7da; border-color: #dc3545; }
+        .info { background: #d1ecf1; border-color: #0d6efd; }
+        h2 { margin-top: 0; }
+        code { background: #f4f4f4; padding: 2px 5px; border-radius: 3px; }
+        a { color: #0d6efd; text-decoration: none; }
+        a:hover { text-decorati on: underline; }
+    </style>
+</head>
+<body>
+    <h1>🧪 TEST - Présence Cours Menu</h1>
+    
+    <div class="test-box info">
+        <h2>📋 Instructions pour déboguer</h2>
+        <ol>
+            <li>Vérifiez que vous êtes connecté en tant qu<strong>Admin</strong> (ex: Dibakidi)</li>
+            <li>Ouvrez la console du navigateur: <strong>F12</strong></li>
+            <li>Allez à l'onglet <strong>Network</strong></li>
+            <li>Rafraîchissez la page <strong>accueil admin</strong>: <strong>Ctrl+F5</strong></li>
+            <li>Vérifiez si admin_dashboard.html contient "Présence Cours"</li>
+        </ol>
+    </div>
+
+    <div class="test-box">
+        <h2>🔗 Routes Attendues</h2>
+        <ul>
+            <li><code>/presence/schedules</code> (list_schedules)</li>
+            <li><code>/presence/schedules/add</code> (add_schedule)</li>
+        </ul>
+    </div>
+
+    <div class="test-box">
+        <h2>✅ Vérification du Serveur Laravel</h2>
+        <p id="server-check">Vérification en cours...</p>
+    </div>
+
+    <div class="test-box">
+        <h2>📚 Pages à vérifier</h2>
+        <ul>
+            <li><a href="/" target="_blank">Accueil (utilisateur connecté)</a></li>
+            <li><a href="/presence/" target="_blank">Dashboard Présence</a></li>
+            <li><a href="/presence/schedules" target="_blank">Liste Horaires (TEST)</a></li>
+            <li><a href="/presence/schedules/add" target="_blank">Ajouter Horaire (TEST)</a></li>
+        </ul>
+    </div>
+
+    <div class="test-box error">
+        <h2>❌ Si vous ne voyez PAS le menu "Présence Cours":</h2>
+        <ol>
+            <li>Déconnectez-vous</li>
+            <li>Reconnectez-vous avec <strong>Dibakidi</strong> ou <strong>admin</strong></li>
+            <li>Videz le cache complet: <strong>Ctrl+Shift+Del</strong> → sélectionner tout → Supprimer</li>
+            <li>Rafraîchissez: <strong>Ctrl+Shift+R</strong></li>
+        </ol>
+    </div>
+
+    <div class="test-box success">
+        <h2>✅ Si vous VOYEZ le menu "Présence Cours":</h2>
+        <p>Cliquez sur <strong>"Présence Cours"</strong> ou <strong>"Horaires Cours"</strong></p>
+        <p>Vous devriez accéder à la liste des horaires de cours.</p>
+    </div>
+
+    <script>
+        // Vérifier la connectivité au serveur
+        fetch('/api/health')
+            .then(r => r.json())
+            .then(d => {
+                document.getElementById('server-check').innerHTML = '✅ Serveur ok';
+                document.getElementById('server-check').parentElement.classList.remove('info');
+                document.getElementById('server-check').parentElement.classList.add('success');
+            })
+            .catch(e => {
+                document.getElementById('server-check').innerHTML = '❌ Serveur indisponible: ' + e.message;
+                document.getElementById('server-check').parentElement.classList.remove('info');
+                document.getElementById('server-check').parentElement.classList.add('error');
+            });
+    </script>
+</body>
+</html>

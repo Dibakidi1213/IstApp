@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h4 mb-1">Demande de d&eacute;rogation acad&eacute;mique</h1>
+      <div class="text-muted">{{ student.full_name }} &middot; {{ student.promotion_name }}</div>
+    </div>
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm">Retour dashboard</a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header fw-bold" style="background: var(--surface); color: var(--text-main); border-bottom: 1px solid var(--border);">Situation automatique jointe</div>
+        <div class="card-body" style="color: var(--text-main);">
+          <div class="mb-3">
+            <div class="small text-muted text-uppercase">Frais d'etudes + cartes</div>
+            <div class="fw-bold" style="color: var(--text-main);">{{ academic.summary }}</div>
+          </div>
+
+          <div class="mb-3">
+            <div class="small text-muted text-uppercase">Enrolement</div>
+            <span class="badge bg-{{ 'success' if enrollment.status == 'paid' else 'warning text-dark' if enrollment.status == 'partial' else 'danger' }}">
+              {{ enrollment.status_label }}
+            </span>
+            <div class="mt-2 small" style="color: var(--text-main);">{{ enrollment.summary }}</div>
+          </div>
+
+          <div>
+            <div class="small text-muted text-uppercase">Affectation / local</div>
+            {% if assignment %}
+              <div class="fw-bold" style="color: var(--text-main);">{{ assignment.room_name }}</div>
+              <div class="small text-muted">{{ assignment.exam_label }}{% if assignment.exam_date %} &middot; {{ assignment.exam_date }}{% endif %}</div>
+              <div class="small" style="color: var(--text-main);">Place: {{ assignment.seat_number }}</div>
+            {% else %}
+              <div class="text-muted">Aucun local affecte pour le moment.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0">
+        <div class="card-header fw-bold" style="background: var(--surface); color: var(--text-main); border-bottom: 1px solid var(--border);">Historique</div>
+        <div class="card-body p-0">
+          {% if recent_derogations %}
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Statut</th>
+                  <th>Decision DG</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in recent_derogations %}
+                <tr>
+                  <td>{{ item.created_at[:16] if item.created_at else '-' }}</td>
+                  <td>{{ item.status_label }}</td>
+                  <td>{{ item.dg_comment or '-' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="p-3 text-muted">Aucune demande enregistree.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0">
+        <div class="card-header fw-bold" style="background: var(--surface); color: var(--text-main); border-bottom: 1px solid var(--border);">Explication de la situation</div>
+        <div class="card-body">
+          <form method="post">
+            <div class="mb-3">
+              <label class="form-label" for="explanation">Expliquez clairement la situation qui justifie la d&eacute;rogation</label>
+              <textarea id="explanation" name="explanation" class="form-control" rows="9" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">
+              Soumettre la d&eacute;rogation
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header fw-bold" style="background: var(--surface); color: var(--text-main); border-bottom: 1px solid var(--border);">Details des frais joints</div>
+        <div class="card-body p-0">
+          {% if academic.details %}
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+              <thead>
+                <tr>
+                  <th>Frais</th>
+                  <th>Du</th>
+                  <th>Paye</th>
+                  <th>Solde</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for detail in academic.details %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold" style="color: var(--text-main);">{{ detail.name }}</div>
+                    <div class="small text-muted">{{ detail.category }}</div>
+                  </td>
+                  <td>{{ "{:,.2f}".format(detail.due) }} {{ detail.currency }}</td>
+                  <td>{{ "{:,.2f}".format(detail.paid) }} {{ detail.currency }}</td>
+                  <td>{{ "{:,.2f}".format(detail.balance) }} {{ detail.currency }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="p-3 text-muted">Aucun frais d'etudes ou de carte trouve.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

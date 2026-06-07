@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold text-dark mb-1">✉️ Nouveau message (Admin)</h3>
+                    <p class="text-muted small">Envoyez des instructions ou des messages aux surveillants.</p>
+                </div>
+                <a href="{{ url_for('messages') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Retour
+                </a>
+            </div>
+
+            <!-- Form Card -->
+            <div class="card border-0 shadow-lg">
+                <div class="card-header bg-white py-3 border-0">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-pencil-square me-2 text-primary"></i> Rédaction</h6>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        <!-- Type d'envoi -->
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold text-muted mb-3">Type d'envoi *</label>
+                            <div class="d-flex gap-4">
+                                <div class="form-check custom-radio">
+                                    <input class="form-check-input" type="radio" name="send_type" id="send_one" value="one" checked>
+                                    <label class="form-check-label fw-medium" for="send_one">
+                                        Surveillant spécifique
+                                    </label>
+                                </div>
+                                <div class="form-check custom-radio">
+                                    <input class="form-check-input" type="radio" name="send_type" id="send_all" value="all">
+                                    <label class="form-check-label fw-medium" for="send_all">
+                                        Tous les surveillants 📢
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Local Selection -->
+                        <div id="room_selection" class="mb-3">
+                            <label for="room_id" class="form-label small fw-bold text-muted">Filtrer par local</label>
+                            <select class="form-select border-light-subtle bg-light shadow-none" id="room_id" name="room_id">
+                                <option value="">-- Tous les locaux --</option>
+                                {% for room in rooms %}
+                                <option value="{{ room.id }}">🏛️ {{ room.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Supervisor Selection -->
+                        <div id="supervisor_selection_container" class="mb-4">
+                            <label for="supervisor_id" class="form-label small fw-bold text-muted">Destinataire *</label>
+                            <select class="form-select form-select-lg border-light-subtle bg-light shadow-none" id="supervisor_id" name="supervisor_id" required style="font-size: 1rem;">
+                                <option value="">-- Sélectionner un surveillant --</option>
+                                {% for supervisor in supervisors %}
+                                <option value="{{ supervisor.id }}" data-rooms="{{ supervisor.room_assignments|join(',') }}">
+                                    👤 {{ supervisor.username }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Subject -->
+                        <div class="mb-3">
+                            <label for="subject" class="form-label small fw-bold text-muted">Sujet *</label>
+                            <input type="text" class="form-control form-control-lg border-light-subtle bg-light shadow-none" id="subject" name="subject" required
+                                   placeholder="Objet du message..." style="font-size: 1rem;">
+                        </div>
+
+                        <!-- Message Body -->
+                        <div class="mb-4">
+                            <label for="message" class="form-label small fw-bold text-muted">Message *</label>
+                            <textarea class="form-control border-light-subtle bg-light shadow-none" id="message" name="message" rows="8" required
+                                      placeholder="Écrivez votre message ici..." style="font-size: 1rem;"></textarea>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="d-flex gap-2 justify-content-end">
+                            <button type="reset" class="btn btn-light px-4 rounded-pill">Effacer</button>
+                            <button type="submit" class="btn btn-primary px-5 rounded-pill fw-bold shadow">
+                                <i class="bi bi-send me-2"></i> Envoyer le message
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card { border-radius: 1rem; }
+    .form-control:focus, .form-select:focus { background-color: #fff !important; border-color: var(--primary) !important; }
+    .custom-radio .form-check-input:checked { background-color: var(--primary); border-color: var(--primary); }
+</style>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<script>
+const supervisors = {{ supervisors | tojson }};
+
+document.addEventListener('DOMContentLoaded', function() {
+  const sendTypeRadios = document.querySelectorAll('input[name="send_type"]');
+  const roomSelection = document.getElementById('room_selection');
+  const supervisorSelectionContainer = document.getElementById('supervisor_selection_container');
+  const supervisorSelect = document.getElementById('supervisor_id');
+  const roomSelect = document.getElementById('room_id');
+
+  function updateView() {
+    const isAll = document.getElementById('send_all').checked;
+    if (isAll) {
+      roomSelection.style.display = 'none';
+      supervisorSelectionContainer.style.display = 'none';
+      supervisorSelect.required = false;
+    } else {
+      roomSelection.style.display = 'block';
+      supervisorSelectionContainer.style.display = 'block';
+      supervisorSelect.required = true;
+      updateSupervisorVisibility();
+    }
+  }
+
+  function updateSupervisorVisibility() {
+    const selectedRoomId = roomSelect.value;
+    const supervisorOptions = supervisorSelect.querySelectorAll('option');
+
+    supervisorOptions.forEach(option => {
+      if (option.value === '') return;
+      
+      const supervisorId = parseInt(option.value);
+      const supervisor = supervisors.find(s => s.id === supervisorId);
+      
+      if (!selectedRoomId) {
+        option.style.display = 'block';
+        return;
+      }
+
+      const isAssigned = supervisor && supervisor.room_assignments && supervisor.room_assignments.includes(parseInt(selectedRoomId));
+      option.style.display = isAssigned ? 'block' : 'none';
+    });
+  }
+
+  sendTypeRadios.forEach(radio => radio.addEventListener('change', updateView));
+  roomSelect.addEventListener('change', updateSupervisorVisibility);
+  
+  updateView();
+});
+</script>
+{% endblock %}

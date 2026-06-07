@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Ajouter un Horaire de Cours{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-9">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-plus-circle"></i> Ajouter un Horaire de Cours</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" novalidate>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="promotion_id" class="form-label">Promotion <span class="text-danger">*</span></label>
+                                <select class="form-select" id="promotion_id" name="promotion_id" required>
+                                    <option value="">-- Sélectionner une promotion --</option>
+                                    {% for promo in promotions %}
+                                    <option value="{{ promo['id'] }}">{{ promo['name'] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="subject_id" class="form-label">Matière <span class="text-danger">*</span></label>
+                                <select class="form-select" id="subject_id" name="subject_id" required>
+                                    <option value="">-- Sélectionner une matière --</option>
+                                    {% for subject in subjects %}
+                                    <option value="{{ subject['id'] }}">{{ subject['name'] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="teacher_id" class="form-label">Enseignant Titulaire <span class="text-danger">*</span></label>
+                                <select class="form-select" id="teacher_id" name="teacher_id" required>
+                                    <option value="">-- Sélectionner un enseignant --</option>
+                                    {% for teacher in teachers %}
+                                    <option value="{{ teacher['id'] }}">{{ teacher['username'] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="room_id" class="form-label">Salle <span class="text-danger">*</span></label>
+                                <select class="form-select" id="room_id" name="room_id" required>
+                                    <option value="">-- Sélectionner une salle --</option>
+                                    {% for room in rooms %}
+                                    <option value="{{ room['id'] }}">{{ room['name'] }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="day_of_week" class="form-label">Jour <span class="text-danger">*</span></label>
+                                <select class="form-select" id="day_of_week" name="day_of_week" required>
+                                    <option value="">-- Sélectionner un jour --</option>
+                                    <option value="Lundi">Lundi</option>
+                                    <option value="Mardi">Mardi</option>
+                                    <option value="Mercredi">Mercredi</option>
+                                    <option value="Jeudi">Jeudi</option>
+                                    <option value="Vendredi">Vendredi</option>
+                                    <option value="Samedi">Samedi</option>
+                                    <option value="Dimanche">Dimanche</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="start_time" class="form-label">Heure de Début <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control" id="start_time" name="start_time" required>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label for="end_time" class="form-label">Heure de Fin <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control" id="end_time" name="end_time" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3"
+                                      placeholder="Notes ou remarques supplémentaires..."></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+                            <a href="{{ url_for('presence.list_schedules') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Retour
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-save"></i> Ajouter
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

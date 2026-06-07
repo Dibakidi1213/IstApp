@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="card border-0 shadow-sm mx-auto" style="max-width: 760px;">
+    <div class="card-body text-center p-5">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo ISTA" style="height: 110px;" class="mb-4">
+      <h2 class="mb-2">Tableau de bord Chef de Section</h2>
+      <h5 class="text-primary mb-3">Bienvenue, {{ session.get('username', 'Chef de section') }}</h5>
+      <p class="lead text-muted mb-0">
+        Depuis cet espace, le chef de section organise les horaires d'examens, suit les présences par promotion,
+        consulte les étudiants enrôlés de sa section et communique les informations importantes aux étudiants.
+      </p>
+    </div>
+    <div class="card-body text-center p-4">
+      <a href="{{ url_for('chef_section_derogations') }}" class="btn btn-warning btn-lg">Gérer les demandes de dérogation</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

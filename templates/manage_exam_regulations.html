@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm border-0" style="border-radius: 12px;">
+                <div class="card-header bg-primary text-white py-3" style="border-radius: 12px 12px 0 0;">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-file-text-fill me-2"></i>Gestion du règlement d'examen</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        <div class="mb-3">
+                            <label for="content" class="form-label fw-bold">Contenu du règlement</label>
+                            <textarea class="form-control" id="content" name="content" rows="15"
+                                placeholder="Saisissez les règles de l'examen ici..."
+                                required>{{ regulation }}</textarea>
+                            <div class="form-text mt-2 text-muted">
+                                Vous pouvez utiliser du texte simple. Les retours à la ligne seront conservés pour
+                                l'affichage des étudiants.
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary px-4 py-2">
+                                <i class="bi bi-save me-2"></i>Sauvegarder le règlement
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <div class="alert alert-info border-0 shadow-sm">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                Ce règlement sera visible par tous les étudiants sur leur tableau de bord personnel.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

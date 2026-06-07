@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-3">
+                <i class="bi bi-person-badge"></i> Affectation des étudiants aux percepteurs
+            </h2>
+            <p class="text-muted">
+                Affectez des promotions complètes aux agents percepteurs pour qu'ils puissent gérer les enrôlements des
+                étudiants.
+            </p>
+        </div>
+    </div>
+
+    <!-- Formulaire d'affectation -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Nouvelle affectation</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="assignForm">
+                        <input type="hidden" name="action" value="assign">
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">1. Étendue de l'affectation</label>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="apply_to_all" name="apply_to_all" value="1">
+                                    <label class="form-check-label fw-bold text-primary" for="apply_to_all">
+                                        <i class="bi bi-globe"></i> Appliquer à TOUTES les promotions
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="promotions_container" class="mb-3">
+                            <label class="form-label fw-bold">Promotions à affecter *</label>
+                            <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                                {% if promotions %}
+                                {% for promo in promotions %}
+                                <div class="form-check">
+                                    <input class="form-check-input promo-checkbox" type="checkbox" name="promotion_ids[]"
+                                        value="{{ promo.id }}" id="promo_{{ promo.id }}">
+                                    <label class="form-check-label" for="promo_{{ promo.id }}">
+                                        {{ promo.name }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                                {% else %}
+                                <p class="text-muted mb-0">Aucune promotion disponible</p>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">Sélectionnez une ou plusieurs promotions</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="percepteur_id" class="form-label fw-bold">2. Percepteur *</label>
+                            <select class="form-select" name="percepteur_id" id="percepteur_id" required>
+                                <option value="">-- Sélectionner un percepteur --</option>
+                                {% for percepteur in percepteurs %}
+                                <option value="{{ percepteur.id }}">{{ percepteur.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="fee_type_id" class="form-label fw-bold">3. Limiter à un frais académique (Optionnel)</label>
+                                <select class="form-select" name="fee_type_id" id="fee_type_id">
+                                    <option value="">-- Tous les frais académiques --</option>
+                                    {% for ft in fee_types %}
+                                    <option value="{{ ft.id }}">{{ ft.name }} ({{ ft.category }})</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Laissez vide pour autoriser tous les frais académiques</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="exam_id" class="form-label fw-bold">4. Limiter à un frais d'enrôlement (Optionnel)</label>
+                                <select class="form-select" name="exam_id" id="exam_id">
+                                    <option value="">-- Toutes les sessions d'enrôlement --</option>
+                                    {% for ex in exams %}
+                                    <option value="{{ ex.id }}">{{ ex.label }} ({{ ex.session_type }})</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Laissez vide pour autoriser tous les enrôlements</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label fw-bold">Notes (optionnel)</label>
+                            <textarea class="form-control" name="notes" id="notes" rows="2"
+                                placeholder="Ajoutez des notes ou commentaires sur cette affectation..."></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg" {% if (not promotions and not apply_to_all) or not percepteurs
+                                %}disabled{% endif %}>
+                                <i class="bi bi-check-circle"></i> Enregistrer l'affectation
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm bg-light">
+                <div class="card-body">
+                    <h6 class="card-title text-primary"><i class="bi bi-info-circle"></i> Nouvelle fonctionnalité</h6>
+                    <p class="small mb-2">Vous pouvez désormais :</p>
+                    <ul class="small mb-0">
+                        <li class="mb-2">Affecter un agent à <strong>toutes les promotions</strong> d'un seul coup.</li>
+                        <li class="mb-2">Affecter des agents <strong>différents</strong> pour <strong>différents types de frais</strong>.</li>
+                        <li class="mb-2">Exemple : Agent A pour les "Frais d'étude" et Agent B pour "l'Enrôlement".</li>
+                        <li class="mb-0 text-danger fw-bold">Si vous ne sélectionnez aucun frais, l'agent pourra tout percevoir pour la cible choisie.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des affectations actives -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-list-check"></i> Affectations en cours</h5>
+                </div>
+                <div class="card-body">
+                    {% if assignments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Cible (Promotion)</th>
+                                    <th>Percepteur</th>
+                                    <th>Frais concernés</th>
+                                    <th>Nb. étudiants</th>
+                                    <th>Date</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for assignment in assignments %}
+                                <tr class="{% if not assignment.is_active %}table-secondary{% endif %}">
+                                    <td>
+                                        {% if assignment.promotion_id %}
+                                        <strong>{{ assignment.promotion_name }}</strong>
+                                        {% else %}
+                                        <span class="badge bg-dark"><i class="bi bi-globe"></i> TOUTES LES PROMOTIONS</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <i class="bi bi-person-circle"></i> {{ assignment.percepteur_name }}
+                                    </td>
+                                    <td>
+                                        {% if assignment.fee_type_id %}
+                                        <span class="badge bg-primary">Académique: {{ assignment.fee_type_name }}</span>
+                                        {% endif %}
+                                        {% if assignment.exam_id %}
+                                        <span class="badge bg-info">Enrôlement: {{ assignment.exam_label }}</span>
+                                        {% endif %}
+                                        {% if not assignment.fee_type_id and not assignment.exam_id %}
+                                        <span class="badge bg-secondary">Tous les frais</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border">{{ assignment.student_count }} étudiant(s)</span>
+                                    </td>
+                                    <td>{{ assignment.assigned_at[:10] if assignment.assigned_at else '-' }}</td>
+                                    <td>
+                                        {% if assignment.is_active %}
+                                        <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if assignment.is_active %}
+                                        <form method="post" style="display: inline;"
+                                            onsubmit="return confirm('Voulez-vous vraiment désactiver cette affectation ?')">
+                                            <input type="hidden" name="action" value="deactivate">
+                                            <input type="hidden" name="assignment_id" value="{{ assignment.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Désactiver">
+                                                <i class="bi bi-pause-fill"></i>
+                                            </button>
+                                        </form>
+                                        {% else %}
+                                        <form method="post" style="display: inline;"
+                                            onsubmit="return confirm('Voulez-vous réactiver cette affectation ?')">
+                                            <input type="hidden" name="action" value="reactivate">
+                                            <input type="hidden" name="assignment_id" value="{{ assignment.id }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Réactiver">
+                                                <i class="bi bi-play-fill"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle"></i> Aucune affectation enregistrée pour le moment.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historique des modifications -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Historique des modifications (50 dernières)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if history %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date/Heure</th>
+                                    <th>Action</th>
+                                    <th>Promotion</th>
+                                    <th>Percepteur</th>
+                                    <th>Frais</th>
+                                    <th>Effectué par</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for h in history %}
+                                <tr>
+                                    <td><small>{{ h.performed_at[:19] if h.performed_at else '-' }}</small></td>
+                                    <td>
+                                        {% if h.action == 'created' %}
+                                        <span class="badge bg-success">Créée</span>
+                                        {% elif h.action == 'updated' %}
+                                        <span class="badge bg-primary">Modifiée</span>
+                                        {% elif h.action == 'deactivated' %}
+                                        <span class="badge bg-warning">Désactivée</span>
+                                        {% elif h.action == 'reactivated' %}
+                                        <span class="badge bg-info">Réactivée</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">{{ h.action }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ h.promotion_name }}</td>
+                                    <td>{{ h.percepteur_name }}</td>
+                                    <td>
+                                        <small>
+                                            {{ h.fee_type_name or '' }}
+                                            {% if h.fee_type_name and h.exam_label %}+{% endif %}
+                                            {{ h.exam_label or '' }}
+                                            {% if not h.fee_type_name and not h.exam_label %}Tous{% endif %}
+                                        </small>
+                                    </td>
+                                    <td>{{ h.performed_by_name }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle"></i> Aucun historique disponible.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Toggle promotions visibility
+    document.getElementById('apply_to_all').addEventListener('change', function() {
+        const container = document.getElementById('promotions_container');
+        if (this.checked) {
+            container.style.opacity = '0.5';
+            container.style.pointerEvents = 'none';
+            document.querySelectorAll('.promo-checkbox').forEach(cb => cb.checked = false);
+        } else {
+            container.style.opacity = '1';
+            container.style.pointerEvents = 'auto';
+        }
+    });
+
+    // Validation du formulaire
+    document.getElementById('assignForm').addEventListener('submit', function (e) {
+        const applyToAll = document.getElementById('apply_to_all').checked;
+        const checkboxes = document.querySelectorAll('input[name="promotion_ids[]"]:checked');
+        const percepteur = document.getElementById('percepteur_id').value;
+
+        if (!applyToAll && checkboxes.length === 0) {
+            e.preventDefault();
+            alert('Veuillez sélectionner au moins une promotion ou cocher "Toutes les promotions".');
+            return false;
+        }
+
+        if (!percepteur) {
+            e.preventDefault();
+            alert('Veuillez sélectionner un percepteur.');
+            return false;
+        }
+
+        const confirmMsg = `Confirmer l'affectation ?`;
+        if (!confirm(confirmMsg)) {
+            e.preventDefault();
+            return false;
+        }
+    });
+</script>
+{% endblock %}

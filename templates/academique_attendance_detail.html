@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h2 class="mb-4">✓ Détail Présence par Examen</h2>
+    
+    <!-- Filtres -->
+    <div class="card mb-4" style="background: #f8f9fa; border: none;">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-8">
+                    <label for="exam_id" class="form-label">Sélectionner un Examen</label>
+                    <select name="exam_id" id="exam_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- Choisir un examen --</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}" {% if exam.id|string == selected_exam_id %}selected{% endif %}>
+                            {{ exam.label }} ({{ exam.exam_date|date_fr if exam.exam_date else 'Non programmée' }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if selected_exam_id and promotions %}
+                <div class="col-md-4">
+                    <label for="promotion_id" class="form-label">Filtrer par Promotion</label>
+                    <select name="promotion_id" id="promotion_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- Toutes les promotions --</option>
+                        {% for promotion in promotions %}
+                        <option value="{{ promotion.id }}" {% if promotion.id|string == selected_promotion_id %}selected{% endif %}>
+                            {{ promotion.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="hidden" name="exam_id" value="{{ selected_exam_id }}">
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    
+    {% if selected_exam_id and exam_status %}
+    <div class="alert {% if exam_status == 'Passé' %}alert-warning{% else %}alert-info{% endif %} mb-4">
+        <strong>Statut de l'examen :</strong> 
+        {% if exam_status == 'Passé' %}
+            <span class="badge bg-warning text-dark">📅 Passé</span>
+        {% else %}
+            <span class="badge bg-info">⏳ En cours</span>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% if attendance_detail %}
+    <div class="card">
+        <div class="card-header">
+            <strong>{{ attendance_detail|length }} étudiant(s) affecté(s)</strong>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Nom Complet</th>
+                            <th>Matricule</th>
+                            <th>Promotion</th>
+                            <th>Local</th>
+                            <th>Siège</th>
+                            <th>Session</th>
+                            <th>Présence</th>
+                            <th>Statut Examen</th>
+                            <th>Date Scan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for detail in attendance_detail %}
+                        <tr>
+                            <td><strong>{{ detail.full_name }}</strong></td>
+                            <td><code>{{ detail.matricule or '-' }}</code></td>
+                            <td>{{ detail.promotion_name }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ detail.room_name }}</span>
+                            </td>
+                            <td>{{ detail.seat_number or '-' }}</td>
+                            <td>{{ detail.session_type or '-' }}</td>
+                            <td>
+                                {% if detail.attendance_status == 'present' %}
+                                    <span class="badge bg-success">✓ Présent</span>
+                                {% elif detail.attendance_status == 'absent' %}
+                                    <span class="badge bg-danger">✗ Absent</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">En attente</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if exam_status == 'Passé' %}
+                                    <span class="badge bg-warning text-dark">📅 Passé</span>
+                                {% else %}
+                                    <span class="badge bg-info">⏳ En cours</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if detail.scan_date %}
+                                    <small>{{ detail.scan_date|date_fr }} {{ detail.scan_date[11:16] if detail.scan_date|length > 10 else '' }}</small>
+                                {% else %}
+                                    <small class="text-muted">-</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% elif selected_exam_id %}
+    <div class="alert alert-info">
+        Aucun étudiant affecté pour cet examen.
+    </div>
+    {% else %}
+    <div class="alert alert-secondary">
+        Sélectionnez un examen pour afficher les détails de présence.
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

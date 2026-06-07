@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    :root {
+        --primary: #2563eb;
+        --primary-dark: #1d4ed8;
+        --surface: #ffffff;
+        --background: #f8fafc;
+        --text-main: #1e293b;
+        --border: #e2e8f0;
+        --radius: 12px;
+    }
+
+    .profile-container {
+        max-width: 900px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+    }
+
+    .profile-card {
+        background: var(--surface);
+        border-radius: var(--radius);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        border: 1px solid var(--border);
+        overflow: hidden;
+    }
+
+    .profile-header {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        margin: 0 auto 1rem;
+        background: rgba(255, 255, 255, 0.2);
+        border: 4px solid white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        overflow: hidden;
+        object-fit: cover;
+    }
+
+    .profile-avatar.has-image {
+        background-size: cover;
+        background-position: center;
+    }
+
+    .profile-body {
+        padding: 2rem;
+    }
+
+    .form-section {
+        margin-bottom: 2.5rem;
+    }
+
+    .form-section-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #475569;
+        font-size: 0.9rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: all 0.2s;
+        background: #f8fafc;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        background: white;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+
+    .photo-upload-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .photo-preview {
+        width: 150px;
+        height: 150px;
+        border-radius: 12px;
+        border: 2px dashed var(--border);
+        background: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        overflow: hidden;
+    }
+
+    .photo-preview:hover {
+        border-color: var(--primary);
+        background: rgba(37, 99, 235, 0.05);
+    }
+
+    .photo-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .photo-preview.empty {
+        color: #94a3b8;
+        font-size: 2rem;
+    }
+
+    #photoInput {
+        display: none;
+    }
+
+    .password-strength {
+        height: 6px;
+        background: #e2e8f0;
+        border-radius: 3px;
+        margin-top: 0.5rem;
+        overflow: hidden;
+    }
+
+    .password-strength-bar {
+        height: 100%;
+        width: 0;
+        border-radius: 3px;
+        transition: all 0.3s;
+    }
+
+    .password-strength-bar.weak { width: 33%; background: #ef4444; }
+    .password-strength-bar.medium { width: 66%; background: #f59e0b; }
+    .password-strength-bar.strong { width: 100%; background: #10b981; }
+
+    .btn-group {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+        flex: 1;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+        background: #e2e8f0;
+        color: var(--text-main);
+        flex: 1;
+    }
+
+    .btn-secondary:hover {
+        background: #cbd5e1;
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        border: none;
+        font-size: 0.9rem;
+    }
+
+    .alert-success {
+        background: #f0fdf4;
+        color: #166534;
+    }
+
+    .alert-danger {
+        background: #fef2f2;
+        color: #991b1b;
+    }
+
+    .alert-info {
+        background: #f0f9ff;
+        color: #0c4a6e;
+    }
+
+    .toggle-password {
+        position: absolute;
+        right: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #64748b;
+        padding: 0.5rem;
+        font-size: 1.2rem;
+    }
+
+    .password-group {
+        position: relative;
+    }
+
+    @media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+        .btn-group {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<div class="profile-container">
+    <div class="profile-card">
+        <!-- En-tête du profil -->
+        <div class="profile-header">
+            <div class="profile-avatar {% if current_user.profile_photo %}has-image{% endif %}" 
+                 {% if current_user.profile_photo %}style="background-image: url('{{ url_for('static', filename='uploads/' + current_user.profile_photo) }}')"{% else %}id="avatarPreview"{% endif %}>
+                {% if not current_user.profile_photo %}
+                    {{ (current_user.full_name or current_user.username)[:1].upper() }}
+                {% endif %}
+            </div>
+            <h2 style="margin: 0; font-size: 1.5rem;">Mon Profil</h2>
+            <p style="margin: 0.5rem 0 0; opacity: 0.9;">{{ current_user.username }}</p>
+        </div>
+
+        <!-- Corps du formulaire -->
+        <div class="profile-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" enctype="multipart/form-data" id="profileForm">
+                <!-- Section Photo -->
+                <div class="form-section">
+                    <div class="form-section-title">📷 Photo de Profil</div>
+                    <div class="photo-upload-section">
+                        <div class="photo-preview {% if not current_user.profile_photo %}empty{% endif %}" 
+                             id="photoPreview" 
+                             onclick="document.getElementById('photoInput').click()"
+                             {% if current_user.profile_photo %}style="background-image: url('{{ url_for('static', filename='uploads/' + current_user.profile_photo) }}'); background-size: cover; background-position: center;"{% endif %}>
+                            {% if not current_user.profile_photo %}
+                                📸
+                            {% endif %}
+                        </div>
+                        <input type="file" id="photoInput" name="profile_photo" accept="image/*">
+                        <small class="text-muted">Cliquez pour télécharger une photo (JPG, PNG max 5MB)</small>
+                    </div>
+                </div>
+
+                <!-- Section Informations Personnelles -->
+                <div class="form-section">
+                    <div class="form-section-title">👤 Informations Personnelles</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="full_name">Nom Complet</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" 
+                                   value="{{ current_user.full_name or '' }}" placeholder="Votre nom complet">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="email">Adresse Email</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ current_user.email or '' }}" placeholder="votre@email.com" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Nom d'utilisateur</label>
+                        <input type="text" class="form-control" value="{{ current_user.username }}" disabled 
+                               style="background: #f1f5f9; cursor: not-allowed;">
+                        <small class="text-muted">Non modifiable</small>
+                    </div>
+                </div>
+
+                <!-- Section Sécurité / Mot de Passe -->
+                <div class="form-section">
+                    <div class="form-section-title">🔐 Sécurité</div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="current_password">Mot de passe actuel</label>
+                        <div class="password-group">
+                            <input type="password" class="form-control" id="current_password" name="current_password" 
+                                   placeholder="Requis pour modifier d'autres champs">
+                            <button type="button" class="toggle-password" onclick="togglePassword('current_password')">👁️</button>
+                        </div>
+                        <small class="text-muted">Vous devez confirmer votre mot de passe actuel pour enregistrer les modifications</small>
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem;">
+                        <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-main);">Changer votre mot de passe (Optionnel)</h4>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="new_password">Nouveau mot de passe</label>
+                            <div class="password-group">
+                                <input type="password" class="form-control" id="new_password" name="new_password" 
+                                       placeholder="Laissez vide si vous ne voulez pas le changer"
+                                       oninput="checkPasswordStrength()">
+                                <button type="button" class="toggle-password" onclick="togglePassword('new_password')">👁️</button>
+                            </div>
+                            <div class="password-strength">
+                                <div class="password-strength-bar" id="strengthBar"></div>
+                            </div>
+                            <small class="text-muted">Minimum 8 caractères</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="confirm_password">Confirmer le mot de passe</label>
+                            <div class="password-group">
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                                       placeholder="Confirmez votre nouveau mot de passe">
+                                <button type="button" class="toggle-password" onclick="togglePassword('confirm_password')">👁️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary">✓ Enregistrer les Modifications</button>
+                    <a href="javascript:history.back()" class="btn btn-secondary" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                        ← Retour
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Prévisualisation de la photo
+    document.getElementById('photoInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const preview = document.getElementById('photoPreview');
+                preview.style.backgroundImage = `url('${event.target.result}')`;
+                preview.style.backgroundSize = 'cover';
+                preview.style.backgroundPosition = 'center';
+                preview.classList.remove('empty');
+                preview.textContent = '';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Afficher/Masquer mot de passe
+    function togglePassword(fieldId) {
+        const input = document.getElementById(fieldId);
+        input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    // Vérifier la force du mot de passe
+    function checkPasswordStrength() {
+        const password = document.getElementById('new_password').value;
+        const strengthBar = document.getElementById('strengthBar');
+        
+        if (!password) {
+            strengthBar.className = 'password-strength-bar';
+            return;
+        }
+
+        let strength = 0;
+        if (password.length >= 8) strength++;
+        if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+        if (/[0-9]/.test(password)) strength++;
+        if (/[^a-zA-Z0-9]/.test(password)) strength++;
+
+        if (strength <= 1) {
+            strengthBar.className = 'password-strength-bar weak';
+        } else if (strength <= 2) {
+            strengthBar.className = 'password-strength-bar medium';
+        } else {
+            strengthBar.className = 'password-strength-bar strong';
+        }
+    }
+
+    // Validation du formulaire
+    document.getElementById('profileForm').addEventListener('submit', function(e) {
+        const currentPassword = document.getElementById('current_password').value;
+        const newPassword = document.getElementById('new_password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+
+        if (!currentPassword) {
+            e.preventDefault();
+            alert('Vous devez confirmer votre mot de passe actuel !');
+            return;
+        }
+
+        if (newPassword || confirmPassword) {
+            if (newPassword !== confirmPassword) {
+                e.preventDefault();
+                alert('Les nouveaux mots de passe ne correspondent pas !');
+                return;
+            }
+            if (newPassword.length < 8) {
+                e.preventDefault();
+                alert('Le nouveau mot de passe doit contenir au moins 8 caractères !');
+                return;
+            }
+        }
+    });
+</script>
+{% endblock %}

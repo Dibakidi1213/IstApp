@@ -1,0 +1,509 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --sky-blue: #0ea5e9;
+    --sky-blue-grad: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    --bg-mesh: radial-gradient(at 0% 0%, #e0f2fe 0px, transparent 50%),
+               radial-gradient(at 100% 0%, #f0f9ff 0px, transparent 50%),
+               radial-gradient(at 100% 100%, #e0e7ff 0px, transparent 50%),
+               radial-gradient(at 0% 100%, #f0f9ff 0px, transparent 50%);
+    --card-glass: rgba(255, 255, 255, 0.85);
+    --shadow-premium: 0 20px 50px rgba(14, 165, 233, 0.1);
+  }
+
+  body {
+    font-family: 'Poppins', sans-serif !important;
+    background-color: #f8fafc;
+    background-image: var(--bg-mesh);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 5vh 0;
+    margin: 0;
+  }
+
+  .list-container {
+    width: 95%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .list-card {
+    background: var(--card-glass);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    padding: 4rem;
+    border-radius: 50px;
+    box-shadow: var(--shadow-premium);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    width: 100%;
+    margin-bottom: 3rem;
+  }
+
+  .list-header {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .list-header h3 {
+    font-weight: 900;
+    font-size: 2.8rem;
+    background: var(--sky-blue-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.04em;
+    margin-bottom: 1rem;
+  }
+
+  .table-premium {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 0.75rem;
+    margin-top: -0.75rem;
+  }
+
+  .table-premium th {
+    background: transparent;
+    border: none;
+    padding: 1rem 1.5rem;
+    font-weight: 800;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+  }
+
+  .table-premium td {
+    background: white;
+    padding: 1.25rem 1.5rem;
+    border: none;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.02);
+    vertical-align: middle;
+  }
+
+  .table-premium tr td:first-child { border-radius: 20px 0 0 20px; }
+  .table-premium tr td:last-child { border-radius: 0 20px 20px 0; }
+
+  .table-premium tr:hover td {
+    background: #f0f9ff;
+    transform: scale(1.01);
+    transition: all 0.2s ease;
+  }
+
+  .status-pill-group {
+    display: flex;
+    gap: 0.5rem;
+    background: #f8fafc;
+    padding: 0.4rem;
+    border-radius: 100px;
+    width: fit-content;
+  }
+
+  .btn-status {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: transparent;
+    color: #cbd5e1;
+  }
+
+  .btn-status.present.active {
+    background: #22c55e;
+    color: white;
+    box-shadow: 0 5px 15px rgba(34, 197, 94, 0.4);
+  }
+
+  .btn-status.absent.active {
+    background: #ef4444;
+    color: white;
+    box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+  }
+
+  .btn-premium {
+    padding: 1.25rem 2.5rem;
+    border-radius: 22px;
+    font-weight: 800;
+    font-size: 1rem;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .btn-premium-main {
+    background: var(--sky-blue-grad);
+    color: white;
+    box-shadow: 0 15px 35px rgba(14, 165, 233, 0.3);
+  }
+
+  .btn-premium-sec {
+    background: white;
+    color: #1e293b;
+    border: 2px solid #f0f9ff;
+  }
+
+  .btn-premium-sec:hover {
+    background: #f0f9ff;
+    border-color: var(--sky-blue);
+    transform: translateY(-5px);
+  }
+
+  .top-actions {
+    width: 100%;
+    margin-bottom: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #64748b;
+    text-decoration: none;
+    font-weight: 700;
+    transition: all 0.2s ease;
+  }
+
+  @media print {
+    nav, .btn, .alert, footer, .btn-back, .status-pill-group { display: none !important; }
+    body { background: white !important; padding: 0 !important; }
+    .list-card { box-shadow: none !important; border: none !important; padding: 0 !important; backdrop-filter: none !important; }
+    .table-premium td { border: 1px solid #eee !important; box-shadow: none !important; }
+  }
+</style>
+
+<div class="list-container">
+  <!-- Top Actions -->
+  <div class="top-actions">
+    <a href="{{ url_for('supervisor_dashboard') }}" class="btn-back">
+      <span>⬅️</span> Retour au tableau de bord
+    </a>
+    <div class="d-flex gap-3">
+      <a href="{{ url_for('messages') }}" class="btn-premium btn-premium-sec" style="padding: 0.8rem 1.5rem;">
+        📬 Messages
+      </a>
+      <div class="dropdown">
+        <button class="btn-premium btn-premium-sec dropdown-toggle" type="button" data-bs-toggle="dropdown" style="padding: 0.8rem 1.5rem;">
+          ⬇️ Exporter
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2">
+          <li><a class="dropdown-item rounded-3" href="javascript:void(0)" onclick="downloadAsXLS()">📊 Excel (XLS)</a></li>
+          <li><a class="dropdown-item rounded-3" href="javascript:void(0)" onclick="downloadAsPDF()">📄 PDF</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="list-card">
+    <div class="list-header">
+      <h3>Liste de Présence</h3>
+      <div class="d-flex justify-content-center align-items-center gap-3 mb-2">
+        <span class="badge bg-white text-primary shadow-sm px-4 py-2 rounded-pill border" style="font-size: 1rem;">
+          🏛️ {{ room.name }}
+        </span>
+      </div>
+      <p class="text-muted">
+        <strong>Session:</strong> {{ exam.label }} | 
+        <strong>Période:</strong> {{ exam.session_type }} | 
+        <strong>Date:</strong> {{ used_date }}
+      </p>
+      <input type="hidden" id="exam-date" value="{{ today }}">
+    </div>
+
+    {% if students %}
+    <div class="table-responsive">
+      <table class="table-premium">
+        <thead>
+          <tr>
+            <th class="text-center" style="width: 80px;">Place</th>
+            <th>Nom Complet</th>
+            <th>Promotion</th>
+            <th class="text-center" style="width: 180px;">Présence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          <tr class="student-row">
+            <td class="text-center"><span class="fw-black" style="font-size: 1.2rem; color: var(--sky-blue);">{{ student.seat_number }}</span></td>
+            <td>
+              <div class="fw-bold text-dark">{{ student.full_name }}</div>
+              <div class="x-small text-muted opacity-50">ID: {{ student.assignment_id }}</div>
+            </td>
+            <td><span class="badge bg-light text-muted px-3 py-2 rounded-pill">{{ student.promotion_name or '-' }}</span></td>
+            <td class="d-flex justify-content-center">
+              <div class="status-pill-group" id="status-{{ student.assignment_id }}">
+                <button type="button" 
+                  class="btn-status present {% if student.presence_status == 'present' %}active{% endif %}" 
+                  data-status="present" title="Présent">P</button>
+                <button type="button" 
+                  class="btn-status absent {% if student.presence_status == 'absent' or not student.presence_status %}active{% endif %}" 
+                  data-status="absent" title="Absent">A</button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex justify-content-center mt-5">
+      <button type="button" class="btn-premium btn-premium-main" onclick="saveAllPresence()">
+        💾 Enregistrer les présences
+      </button>
+    </div>
+
+    {% else %}
+    <div class="text-center p-5">
+      <div class="display-1 text-muted opacity-10 mb-4">📭</div>
+      <h4 class="text-muted">Aucun étudiant affecté</h4>
+      <p class="text-muted">Aucun étudiant n'est affecté à ce local pour cette session.</p>
+    </div>  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    function getPresenceData() {
+      const data = [];
+      const rows = document.querySelectorAll('.student-row');
+      rows.forEach(row => {
+        const name = row.querySelector('.fw-bold').textContent.trim();
+        const place = row.querySelector('.fw-black').textContent.trim();
+        const promotion = row.querySelector('.badge').textContent.trim();
+        const group = row.querySelector('.status-pill-group');
+        const presentBtn = group.querySelector('.btn-status.present');
+        const absentBtn = group.querySelector('.btn-status.absent');
+        
+        let status = 'pending';
+        if (presentBtn && presentBtn.classList.contains('active')) status = 'PRESENT';
+        else if (absentBtn && absentBtn.classList.contains('active')) status = 'ABSENT';
+
+        data.push({ 'Place': place, 'Nom complet': name, 'Promotion': promotion, 'Présence': status });
+      });
+      return data;
+    }
+
+    function downloadAsXLS() {
+      const room_name = '{{ room.name }}';
+      const exam_label = '{{ exam.label }}';
+      const session_type = '{{ exam.session_type }}';
+      const data = getPresenceData();
+
+      const workbook = XLSX.utils.book_new();
+      const infoSheet = XLSX.utils.aoa_to_sheet([
+        [''],
+        ['IST Mbanza ngungu'],
+        ['Liste de présence'],
+        [''],
+        [`Salle: ${room_name}`],
+        [`Session: ${exam_label} (${session_type})`],
+        [`Date: ${new Date().toLocaleDateString('fr-FR')}`],
+        [`Heure: ${new Date().toLocaleTimeString('fr-FR')}`],
+      ]);
+      const merges = [{ s: { r: 1, c: 0 }, e: { r: 1, c: 2 } }];
+      infoSheet['!merges'] = merges;
+
+      const dataSheet = XLSX.utils.json_to_sheet(data);
+      XLSX.utils.book_append_sheet(workbook, infoSheet, 'Infos');
+      XLSX.utils.book_append_sheet(workbook, dataSheet, 'Présence');
+
+      const signaturesSheet = XLSX.utils.aoa_to_sheet([
+        [], [], ['Signatures'], [],
+        ['Surveillant Responsable de la Salle:', '', 'Surveillants:'],
+        [], ['_____________________', '', '_____________________'],
+        [], ['Nom: ________________', '', 'Nom: ________________'],
+        ['Date: ________________', '', 'Date: ________________']
+      ]);
+      XLSX.utils.book_append_sheet(workbook, signaturesSheet, 'Signatures');
+      XLSX.writeFile(workbook, `Présence de ${room_name}.xlsx`);
+    }
+
+    function downloadAsPDF() {
+      const room_name = '{{ room.name }}';
+      const exam_label = '{{ exam.label }}';
+      const session_type = '{{ exam.session_type }}';
+      const data = getPresenceData();
+
+      const opt = {
+        margin: 10,
+        filename: `Présence de ${room_name}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+      };
+
+      const pdfContent = document.createElement('div');
+      pdfContent.style.padding = '20px';
+
+      let tableHTML = '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; border: 1px solid black;">';
+      tableHTML += '<thead><tr style="background-color: #f2f2f2; font-weight: bold;"><th style="border: 1px solid black;">Place</th><th style="border: 1px solid black;">Nom complet</th><th style="border: 1px solid black;">Promotion</th><th style="border: 1px solid black;">Présence</th></tr></thead>';
+      tableHTML += '<tbody>';
+      data.forEach(row => {
+        tableHTML += `<tr><td style="border: 1px solid black;">${row['Place']}</td><td style="border: 1px solid black;">${row['Nom complet']}</td><td style="border: 1px solid black;">${row['Promotion']}</td><td style="border: 1px solid black;">${row['Présence']}</td></tr>`;
+      });
+      tableHTML += '</tbody></table>';
+
+      pdfContent.innerHTML = `
+        <div style="display: flex; align-items: center; margin-bottom: 20px; gap: 15px;">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo ISTA" style="height: 60px; flex-shrink: 0;">
+          <div style="text-align: left;">
+            <h2 style="margin: 5px 0;">IST Mbanza ngungu</h2>
+            <h3 style="margin: 5px 0;">Liste de présence</h3>
+          </div>
+        </div>
+        <div style="margin-bottom: 20px;">
+          <p style="margin: 5px 0;"><strong>Salle:</strong> ${room_name}</p>
+          <p style="margin: 5px 0;"><strong>Session:</strong> ${exam_label} (${session_type})</p>
+          <p style="margin: 5px 0;"><strong>Date:</strong> ${new Date().toLocaleDateString('fr-FR')}</p>
+          <p style="margin: 5px 0;"><strong>Heure:</strong> ${new Date().toLocaleTimeString('fr-FR')}</p>
+        </div>
+        <div style="margin-top: 20px;">${tableHTML}</div>
+        <div style="margin-top: 40px;">
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <td style="width: 45%; text-align: center; vertical-align: top; padding: 20px 10px 0 10px;">
+                <strong>Surveillant Responsable de la Salle</strong><br>
+                <div style="margin-top: 30px; border-top: 1px solid black; padding-top: 5px;">
+                  Nom: ________________<br>Signature: ________________<br>Date: ________________
+                </div>
+              </td>
+              <td style="width: 10%;"></td>
+              <td style="width: 45%; text-align: center; vertical-align: top; padding: 20px 10px 0 10px;">
+                <strong>Surveillants</strong><br>
+                <div style="margin-top: 30px; border-top: 1px solid black; padding-top: 5px;">
+                  Nom: ________________<br>Signature: ________________<br>Nom: ________________<br>Signature: ________________
+                </div>
+              </td>
+            </tr>
+          </table>
+        </div>`;
+      html2pdf().set(opt).from(pdfContent).save();
+    }
+
+    function updatePresence(assignmentId, status) {
+      const container = document.getElementById('status-' + assignmentId);
+      if (!container) return;
+
+      const presentBtn = container.querySelector('.btn-status.present');
+      const absentBtn = container.querySelector('.btn-status.absent');
+      
+      if (status === 'present') {
+        presentBtn.classList.add('active');
+        absentBtn.classList.remove('active');
+      } else {
+        absentBtn.classList.add('active');
+        presentBtn.classList.remove('active');
+      }
+
+      const url = `/supervisor/room/{{ room.id }}/exam/{{ exam.id }}/update_presence/${assignmentId}`;
+      const data = new FormData();
+      data.append('status', status);
+
+      fetch(url, { method: 'POST', body: data })
+        .then(response => response.json())
+        .then(data => {
+          if (!data.success) {
+            alert('Erreur: ' + data.message);
+            updatePresence(assignmentId, status === 'present' ? 'absent' : 'present');
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('Erreur de réseau');
+        });
+    }
+
+    function saveAllPresence() {
+      let examDate = document.getElementById('exam-date') ? document.getElementById('exam-date').value : '';
+      if (!examDate || examDate.trim() === '') {
+        examDate = new Date().toISOString().split('T')[0];
+      }
+
+      if (!confirm('Voulez-vous enregistrer toutes les présences ?')) return;
+
+      const students = [];
+      const statusGroups = document.querySelectorAll('.status-pill-group');
+
+      statusGroups.forEach(group => {
+        const assignmentId = group.id.replace('status-', '');
+        const presentBtn = group.querySelector('.btn-status.present');
+        const absentBtn = group.querySelector('.btn-status.absent');
+
+        let status = null;
+        if (presentBtn && presentBtn.classList.contains('active')) status = 'present';
+        else if (absentBtn && absentBtn.classList.contains('active')) status = 'absent';
+
+        if (status && assignmentId) {
+          students.push({ assignment_id: parseInt(assignmentId), status: status });
+        }
+      });
+
+      if (students.length === 0) {
+        alert('Aucune présence à enregistrer.');
+        return;
+      }
+
+      const saveBtn = document.querySelector('button[onclick="saveAllPresence()"]');
+      const originalText = saveBtn.innerHTML;
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '⏳ Enregistrement...';
+
+      fetch(`/supervisor/room/{{ room.id }}/exam/{{ exam.id }}/save_all_presence`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exam_date: examDate, presences: students })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) alert(`✅ Présences enregistrées !`);
+        else alert('❌ Erreur: ' + data.message);
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('❌ Erreur de réseau.');
+      })
+      .finally(() => {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalText;
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const tbody = document.querySelector('tbody');
+      if (tbody) {
+        tbody.addEventListener('click', function (e) {
+          const button = e.target.closest('.btn-status');
+          if (button) {
+            const status = button.getAttribute('data-status');
+            const container = button.closest('.status-pill-group');
+            const assignmentId = container.id.replace('status-', '');
+            updatePresence(assignmentId, status);
+          }
+        });
+      }
+    });
+  </script>
+{% endblock %}
+� à ce local pour cette session.
+  </div>
+  {% endif %}
+  {% endblock %}

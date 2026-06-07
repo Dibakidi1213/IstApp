@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .restore-container {
+    max-width: 600px;
+    margin: 2rem auto;
+  }
+
+  .restore-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 2rem;
+  }
+
+  .restore-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #dc3545;
+  }
+
+  .restore-header h2 {
+    color: #dc3545;
+    font-weight: 700;
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  .restore-header p {
+    color: #6c757d;
+    margin: 0.5rem 0 0 0;
+    font-size: 0.9rem;
+  }
+
+  .warning-box {
+    background: linear-gradient(135deg, rgba(220, 53, 69, 0.05) 0%, rgba(220, 53, 69, 0.02) 100%);
+    border-left: 3px solid #dc3545;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .warning-box h6 {
+    color: #dc3545;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+  }
+
+  .warning-box ul {
+    margin: 0;
+    padding-left: 1.5rem;
+    color: #6c757d;
+    font-size: 0.85rem;
+  }
+
+  .warning-box li {
+    margin-bottom: 0.3rem;
+  }
+
+  .info-box {
+    background: linear-gradient(135deg, rgba(13, 110, 253, 0.05) 0%, rgba(13, 110, 253, 0.02) 100%);
+    border-left: 3px solid #0d6efd;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .info-box h6 {
+    color: #0d6efd;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+  }
+
+  .info-box p {
+    margin: 0;
+    color: #6c757d;
+    font-size: 0.85rem;
+  }
+
+  .file-info {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .file-info h6 {
+    color: #2c3e50;
+    font-weight: 600;
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+  }
+
+  .file-name {
+    font-family: monospace;
+    font-size: 0.85rem;
+    color: #0d6efd;
+    word-break: break-all;
+  }
+
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #2c3e50;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    box-sizing: border-box;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+  }
+
+  .button-group {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .btn {
+    padding: 0.6rem 1.5rem;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    color: white;
+  }
+
+  .btn-danger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+  }
+
+  .btn-secondary {
+    background: #6c757d;
+    color: white;
+  }
+
+  .btn-secondary:hover {
+    background: #5a6268;
+  }
+</style>
+
+<div class="restore-container">
+  <div class="restore-card">
+    <div class="restore-header">
+      <h2>⚠️ Restaurer la Base de Données</h2>
+      <p>Confirmation de restauration requise</p>
+    </div>
+
+    <div class="warning-box">
+      <h6>🔴 ATTENTION - Opération Critique</h6>
+      <ul>
+        <li>Cette action remplacera la base de données active par la sauvegarde</li>
+        <li>Toutes les données actuelles non incluses dans la sauvegarde seront perdues</li>
+        <li>Une sauvegarde de secours sera créée avant la restauration</li>
+        <li>L'opération prend quelques secondes selon la taille de la base de données</li>
+        <li>Assurez-vous que personne n'utilise l'application pendant la restauration</li>
+      </ul>
+    </div>
+
+    <div class="file-info">
+      <h6>📄 Fichier à Restaurer</h6>
+      <div class="file-name">{{ filename }}</div>
+    </div>
+
+    <form method="POST">
+      <div class="form-group">
+        <label for="admin_password">Mot de passe Administrateur</label>
+        <input type="password" id="admin_password" name="admin_password" class="form-control" 
+               placeholder="Entrez votre mot de passe administrateur" required>
+        <small style="color: #6c757d; display: block; margin-top: 0.3rem;">
+          Votre mot de passe est requis pour confirmer cette opération critique.
+        </small>
+      </div>
+
+      <div class="info-box">
+        <h6>✅ Que se passe-t-il après la restauration ?</h6>
+        <p>
+          Vous serez redirigé vers le tableau de bord administrateur. Une sauvegarde de la base de données 
+          actuelle sera conservée avec le préfixe "BEFORE_RESTORE" pour référence.
+        </p>
+      </div>
+
+      <div class="button-group">
+        <button type="submit" class="btn btn-danger" onclick="return confirm('Êtes-vous absolument certain ? Cette opération ne peut pas être annulée facilement.');">
+          <span>🔄</span> Confirmer la Restauration
+        </button>
+        <a href="{{ url_for('manage_backups') }}" class="btn btn-secondary">
+          <span>✖️</span> Annuler
+        </a>
+      </div>
+    </form>
+
+    <div style="text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #dee2e6;">
+      <a href="{{ url_for('manage_backups') }}" class="text-decoration-none" style="color: #6c757d; font-size: 0.85rem;">
+        ← Retour aux sauvegardes
+      </a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

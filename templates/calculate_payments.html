@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="card-title">🧮 Calculer les paiements des surveillants</h5>
+        <p class="text-muted mb-3">Calculez les paiements sur base des présences enregistrées, puis appliquez le tarif (journalier ou par session).</p>
+        
+        <form method="post" class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Date de début *</label>
+            <input type="date" class="form-control" name="start_date" required 
+                   value="{{ start_date or '' }}">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Date de fin *</label>
+            <input type="date" class="form-control" name="end_date" required
+                   value="{{ end_date or '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Tarif à appliquer *</label>
+            <select class="form-select" name="rate_id" required>
+              <option value="">Sélectionnez un tarif</option>
+              {% for rate in rates %}
+                {% if rate['is_active'] %}
+                  <option value="{{ rate['id'] }}" {{ 'selected' if rate_id and rate_id == rate['id'] else '' }}>
+                    {{ rate['name'] }} - {{ "{:,.0f}".format(rate['amount']) }} {{ rate['currency'] }}
+                    ({{ 'Journalier' if rate['rate_type'] == 'daily' else 'Par session' }})
+                  </option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">&nbsp;</label>
+            <button type="submit" name="calculate" class="btn btn-primary w-100">
+              🧮 Calculer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if calculations %}
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="card-title mb-0">📊 Résultats du calcul</h5>
+          <div>
+            <strong>Période:</strong> {{ start_date }} au {{ end_date }}<br>
+            <strong>Tarif:</strong> {{ selected_rate['name'] }} ({{ "{:,.0f}".format(selected_rate['amount']) }} {{ selected_rate['currency'] }})
+          </div>
+        </div>
+        
+        {% if calculations %}
+        <div class="table-responsive">
+          <table class="table table-striped table-hover">
+            <thead class="table-dark">
+              <tr>
+                <th>Surveillant</th>
+                <th>Jours (présence)</th>
+                <th>Périodes (présence)</th>
+                <th>Unités payées</th>
+                <th>Tarif appliqué</th>
+                <th>Montant brut</th>
+                <th>Avance déduite</th>
+                <th><strong>Montant net</strong></th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for calc in calculations %}
+              <tr>
+                <td><strong>{{ calc['username'] }}</strong></td>
+                <td class="text-center">{{ calc['total_days'] }}</td>
+                <td class="text-center">{{ calc['total_periods'] }}</td>
+                <td class="text-center">{{ "%.1f"|format(calc['total_units']) }}</td>
+                <td>
+                  {{ "{:,.0f}".format(calc['rate_amount']) }} {{ calc['currency'] }}
+                  <small class="text-muted d-block">{{ 'par session' if calc['rate_type'] == 'session' else 'par jour' }}</small>
+                </td>
+                <td>{{ "{:,.0f}".format(calc['total_amount']) }} {{ calc['currency'] }}</td>
+                <td class="{% if calc['advance_amount'] > 0 %}text-danger{% endif %}">
+                  {% if calc['advance_amount'] > 0 %}
+                    -{{ "{:,.0f}".format(calc['advance_amount']) }} {{ calc['currency'] }}
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+                <td><strong class="text-success">{{ "{:,.0f}".format(calc['net_amount']) }} {{ calc['currency'] }}</strong></td>
+                <td>
+                  <form method="post" style="display: inline;">
+                    <input type="hidden" name="supervisor_id" value="{{ calc['user_id'] }}">
+                    <input type="hidden" name="start_date" value="{{ start_date }}">
+                    <input type="hidden" name="end_date" value="{{ end_date }}">
+                    <input type="hidden" name="rate_id" value="{{ rate_id }}">
+                    <input type="hidden" name="total_days" value="{{ calc['total_days'] }}">
+                    <input type="hidden" name="total_periods" value="{{ calc['total_periods'] }}">
+                    <input type="hidden" name="total_amount" value="{{ calc['total_amount'] }}">
+                    <input type="hidden" name="advance_amount" value="{{ calc['advance_amount'] }}">
+                    <input type="hidden" name="net_amount" value="{{ calc['net_amount'] }}">
+                    <button type="submit" name="save_payment" class="btn btn-sm btn-success" 
+                            title="Enregistrer ce paiement">
+                      💾 Enregistrer
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot class="table-dark">
+              <tr>
+                <th colspan="5" class="text-end">TOTAUX:</th>
+                <th><strong class="text-primary">{{ "{:,.0f}".format(calculations|sum(attribute='total_amount')) }} {{ selected_rate['currency'] }}</strong></th>
+                <th><strong class="text-danger">{{ "{:,.0f}".format(calculations|sum(attribute='advance_amount')) }} {{ selected_rate['currency'] }}</strong></th>
+                <th><strong class="text-success">{{ "{:,.0f}".format(calculations|sum(attribute='net_amount')) }} {{ selected_rate['currency'] }}</strong></th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        
+        <div class="mt-3">
+          <form method="post" style="display: inline;">
+            <input type="hidden" name="start_date" value="{{ start_date }}">
+            <input type="hidden" name="end_date" value="{{ end_date }}">
+            <input type="hidden" name="rate_id" value="{{ rate_id }}">
+            <button type="submit" name="save_all_payments" class="btn btn-primary">
+              💾 Enregistrer tous les paiements
+            </button>
+          </form>
+          <a href="{{ url_for('generate_payment_report', start_date=start_date, end_date=end_date, rate_id=rate_id) }}" 
+             class="btn btn-outline-primary" target="_blank">
+            📄 Générer le rapport
+          </a>
+        </div>
+        {% else %}
+        <div class="alert alert-warning">
+          <strong>⚠️ Aucun résultat</strong><br>
+          Aucun surveillant avec présence enregistrée n'a été trouvé durant cette période.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+// Validation des dates
+document.addEventListener('DOMContentLoaded', function() {
+    var startDateInput = document.querySelector('input[name="start_date"]');
+    var endDateInput = document.querySelector('input[name="end_date"]');
+    
+    function validateDates() {
+        if (startDateInput.value && endDateInput.value) {
+            if (startDateInput.value > endDateInput.value) {
+                endDateInput.setCustomValidity('La date de fin doit être après la date de début');
+            } else {
+                endDateInput.setCustomValidity('');
+            }
+        }
+    }
+    
+    startDateInput.addEventListener('change', validateDates);
+    endDateInput.addEventListener('change', validateDates);
+});
+</script>
+{% endblock %}

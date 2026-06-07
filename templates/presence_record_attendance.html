@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Prise de Présence{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <h1 class="mb-4">📋 Prise de Présence</h1>
+
+    {% if get_flashed_messages() %}
+        {% for message in get_flashed_messages() %}
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <!-- Formulaire de sélection -->
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Sélectionner le cours</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="scheduleForm">
+                        <div class="mb-3">
+                            <label for="schedule_id" class="form-label">Votre Cours <span class="text-danger">*</span></label>
+                            <select class="form-select" id="schedule_id" name="schedule_id" required onchange="selectSchedule(this)">
+                                <option value="">-- Sélectionner un cours --</option>
+                                {% for schedule in my_schedules %}
+                                <option value="{{ schedule['id'] }}" 
+                                    {% if request.form.get('schedule_id') and request.form.get('schedule_id')|int == schedule['id'] %}selected{% endif %}>
+                                    {{ schedule['day_of_week'] }} - {{ schedule['start_time'] }} à {{ schedule['end_time'] }} 
+                                    ({{ schedule['promotion_name'] }} - {{ schedule['subject_name'] }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="attendance_date" class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="attendance_date" name="attendance_date" 
+                                   value="{{ attendance_date }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="session_type" class="form-label">Séance <span class="text-danger">*</span></label>
+                            <select class="form-select" id="session_type" name="session_type" required>
+                                <option value="unique">Séance Unique</option>
+                                <option value="jour">Jour</option>
+                                <option value="soir">Soir</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> Afficher les Étudiants
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des étudiants -->
+        <div class="col-md-8">
+            {% if schedule_info %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        {% if schedule_info['subject_name'] %}
+                            {{ schedule_info['subject_name'] }} - {{ schedule_info['promotion_name'] }}
+                        {% else %}
+                            Informations du Cours
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <strong>Date:</strong> {{ request.form.get('attendance_date') or attendance_date }} | 
+                        <strong>Séance:</strong> {{ request.form.get('session_type') or 'unique' | title }}
+                    </div>
+
+                    {% if students %}
+                    <form id="attendanceForm" method="POST" action="{{ url_for('presence.save_attendance') }}">
+                        <input type="hidden" name="schedule_id" value="{{ request.form.get('schedule_id') }}">
+                        <input type="hidden" name="attendance_date" value="{{ request.form.get('attendance_date') or attendance_date }}">
+                        <input type="hidden" name="session_type" value="{{ request.form.get('session_type') or 'unique' }}">
+
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>N°</th>
+                                        <th>Étudiant</th>
+                                        <th>Matricule</th>
+                                        <th class="text-center">
+                                            <span class="badge bg-success">Présent</span>
+                                        </th>
+                                        <th class="text-center">
+                                            <span class="badge bg-danger">Absent</span>
+                                        </th>
+                                        <th class="text-center">
+                                            <span class="badge bg-warning">Retard</span>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for student in students %}
+                                    <tr class="align-middle">
+                                        <td>{{ loop.index }}</td>
+                                        <td>{{ student['full_name'] }}</td>
+                                        <td><small class="text-muted">{{ student['matricule'] or '-' }}</small></td>
+                                        <td class="text-center">
+                                            <input type="radio" name="attendance_{{ student['id'] }}" 
+                                                   value="present" class="form-check-input">
+                                        </td>
+                                        <td class="text-center">
+                                            <input type="radio" name="attendance_{{ student['id'] }}" 
+                                                   value="absent" class="form-check-input">
+                                        </td>
+                                        <td class="text-center">
+                                            <input type="radio" name="attendance_{{ student['id'] }}" 
+                                                   value="retard" class="form-check-input">
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-save"></i> Enregistrer les Présences
+                            </button>
+                        </div>
+                    </form>
+
+                    <script>
+                        document.getElementById('attendanceForm').addEventListener('submit', async (e) => {
+                            e.preventDefault();
+                            
+                            const formData = new FormData(document.getElementById('attendanceForm'));
+                            const attendance = [];
+                            
+                            const studentIds = new Set();
+                            for (let [key, value] of formData) {
+                                if (key.startsWith('attendance_')) {
+                                    const studentId = key.replace('attendance_', '');
+                                    studentIds.add(studentId);
+                                }
+                            }
+                            
+                            for (let studentId of studentIds) {
+                                const status = formData.get(`attendance_${studentId}`);
+                                if (status) {
+                                    attendance.push({
+                                        student_id: studentId,
+                                        status: status
+                                    });
+                                }
+                            }
+                            
+                            try {
+                                const response = await fetch('{{ url_for("presence.save_attendance") }}', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                    },
+                                    body: JSON.stringify({
+                                        schedule_id: formData.get('schedule_id'),
+                                        attendance_date: formData.get('attendance_date'),
+                                        session_type: formData.get('session_type'),
+                                        attendance: attendance
+                                    })
+                                });
+                                
+                                const data = await response.json();
+                                if (data.success) {
+                                    alert('✓ Présences enregistrées avec succès!');
+                                    document.getElementById('scheduleForm').reset();
+                                    document.getElementById('attendanceForm').style.display = 'none';
+                                } else {
+                                    alert('Erreur: ' + data.error);
+                                }
+                            } catch (error) {
+                                alert('Erreur réseau: ' + error.message);
+                            }
+                        });
+                    </script>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Sélectionnez un cours pour afficher la liste des étudiants.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> Sélectionnez un cours pour commencer la prise de présence.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function selectSchedule(select) {
+    if (select.value) {
+        document.getElementById('scheduleForm').submit();
+    }
+}
+</script>
+{% endblock %}

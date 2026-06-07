@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Prise de Présence - {{ schedule.subject_name }}{% endblock %}
+
+{% block content %}
+<style>
+  .student-row {
+    padding: 1rem;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  .student-row:last-child {
+    border-bottom: none;
+  }
+  
+  .student-info {
+    flex: 1;
+  }
+  
+  .student-name {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+  
+  .student-matricule {
+    color: #6c757d;
+    font-size: 0.9rem;
+  }
+  
+  .status-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  
+  .status-btn {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    border: 2px solid;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  
+  .status-btn:hover {
+    transform: scale(1.05);
+  }
+  
+  .status-btn.present {
+    border-color: #198754;
+    background: white;
+    color: #198754;
+  }
+  
+  .status-btn.present.active {
+    background: #198754;
+    color: white;
+  }
+  
+  .status-btn.absent {
+    border-color: #dc3545;
+    background: white;
+    color: #dc3545;
+  }
+  
+  .status-btn.absent.active {
+    background: #dc3545;
+    color: white;
+  }
+  
+  .status-btn.late {
+    border-color: #ffc107;
+    background: white;
+    color: #856404;
+  }
+  
+  .status-btn.late.active {
+    background: #ffc107;
+    color: #856404;
+  }
+  
+  .status-btn.sick {
+    border-color: #0d6efd;
+    background: white;
+    color: #0d6efd;
+  }
+  
+  .status-btn.sick.active {
+    background: #0d6efd;
+    color: white;
+  }
+  
+  .course-header {
+    background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+  }
+  
+  .course-header h2 {
+    margin-bottom: 0.5rem;
+  }
+  
+  .course-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  
+  .course-info-item {
+    background: rgba(255,255,255,0.2);
+    padding: 0.75rem;
+    border-radius: 4px;
+  }
+  
+  .quick-select {
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+  }
+  
+  .hidden-input {
+    display: none;
+  }
+</style>
+
+<div class="container-fluid mt-4">
+  <!-- En-tête du cours -->
+  <div class="course-header">
+    <h2>{{ schedule.subject_name }}</h2>
+    <p class="mb-0">Prise de Présence</p>
+    <div class="course-info">
+      <div class="course-info-item">
+        <strong>📚 Promotion</strong><br>{{ schedule.promotion_name }}
+      </div>
+      <div class="course-info-item">
+        <strong>📍 Local</strong><br>{{ schedule.room_name }}
+      </div>
+      <div class="course-info-item">
+        <strong>📅 Date</strong><br>{{ attendance_date }}
+      </div>
+      <div class="course-info-item">
+        <strong>⏰ Session</strong><br>
+        {% if session_type in ['matin', 'jour'] %}Jour
+        {% elif session_type in ['apres-midi', 'soir'] %}Soir
+        {% else %}Unique{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Sélection Rapide -->
+  <div class="quick-select">
+    <h5 class="mb-3">⚡ Sélection Rapide</h5>
+    <div class="btn-group" role="group">
+      <button type="button" class="btn btn-outline-success" onclick="markAll('present')">
+        ✅ Tous Présents
+      </button>
+      <button type="button" class="btn btn-outline-danger" onclick="markAll('absent')">
+        ❌ Tous Absents
+      </button>
+      <button type="button" class="btn btn-outline-warning" onclick="markAll('late')">
+        ⏱️ Tous Retard
+      </button>
+      <button type="button" class="btn btn-outline-info" onclick="markAll('sick')">
+        🤒 Tous Malades
+      </button>
+      <button type="button" class="btn btn-outline-secondary" onclick="clearAll()">
+        🔄 Réinitialiser
+      </button>
+    </div>
+  </div>
+
+  <!-- Liste des Étudiants -->
+  <div class="row">
+    <div class="col-md-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">👥 Étudiants ({{ students|length }})</h5>
+        </div>
+        <form method="POST" id="attendanceForm">
+          <div class="card-body p-0">
+            {% if students %}
+              {% for student in students %}
+              <div class="student-row">
+                <div class="student-info">
+                  <div class="student-name">{{ student.full_name }}</div>
+                  <div class="student-matricule">Matricule: {{ student.matricule }}</div>
+                </div>
+                <div class="status-buttons">
+                  <button type="button" class="status-btn present {% if student.current_status == 'present' %}active{% endif %}" 
+                    onclick="selectStatus(this, {{ student.id }}, 'present')" title="Présent">
+                    ✅ Présent
+                  </button>
+                  <button type="button" class="status-btn absent {% if student.current_status == 'absent' %}active{% endif %}"
+                    onclick="selectStatus(this, {{ student.id }}, 'absent')" title="Absent">
+                    ❌ Absent
+                  </button>
+                  <button type="button" class="status-btn late {% if student.current_status == 'retard' %}active{% endif %}"
+                    onclick="selectStatus(this, {{ student.id }}, 'late')" title="Retard">
+                    ⏱️ Retard
+                  </button>
+                  <button type="button" class="status-btn sick {% if student.current_status == 'malade' %}active{% endif %}"
+                    onclick="selectStatus(this, {{ student.id }}, 'sick')" title="Malade">
+                    🤒 Malade
+                  </button>
+                </div>
+                <input type="hidden" name="attendance[]" class="attendance-record-{{ student.id }}" value="">
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="alert alert-warning m-3">Aucun étudiant trouvé pour cette promotion.</div>
+            {% endif %}
+          </div>
+          
+          <!-- Actions -->
+          <div class="card-footer bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <span class="text-muted">Total: {{ students|length }} étudiant(s)</span>
+              </div>
+              <div>
+                <a href="{{ url_for('presence.teacher_dashboard') }}" class="btn btn-secondary">
+                  ← Annuler
+                </a>
+                <button type="submit" class="btn btn-primary" {% if not students %}disabled{% endif %}>
+                  💾 Enregistrer les Présences
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function selectStatus(button, studentId, status) {
+    // Réinitialiser tous les boutons de cet étudiant
+    const parentDiv = button.parentElement;
+    Array.from(parentDiv.querySelectorAll('.status-btn')).forEach(btn => {
+      btn.classList.remove('active');
+    });
+    
+    // Activer le bouton sélectionné
+    button.classList.add('active');
+    
+    // Créer l'objet de présence
+    const mapStatus = {
+      'present': 'present',
+      'absent': 'absent',
+      'late': 'retard',
+      'sick': 'malade'
+    };
+    
+    const record = {
+      student_id: studentId,
+      status: mapStatus[status],
+      notes: ''
+    };
+    
+    // Mettre à jour le champ caché
+    const hiddenInput = document.querySelector(`.attendance-record-${studentId}`);
+    hiddenInput.value = JSON.stringify(record);
+  }
+  
+  function markAll(status) {
+    const mapStatus = {
+      'present': 'present',
+      'absent': 'absent',
+      'late': 'retard',
+      'sick': 'malade'
+    };
+    
+    const statusClass = status === 'sick' ? 'sick' : status;
+    
+    document.querySelectorAll('.student-row').forEach(row => {
+      const buttons = row.querySelectorAll('.status-btn');
+      buttons.forEach(btn => btn.classList.remove('active'));
+      
+      // Activer le bon bouton
+      const targetButton = Array.from(buttons).find(btn => {
+        if (status === 'sick') return btn.classList.contains('sick');
+        if (status === 'late') return btn.classList.contains('late');
+        if (status === 'absent') return btn.classList.contains('absent');
+        if (status === 'present') return btn.classList.contains('present');
+      });
+      
+      if (targetButton) {
+        targetButton.classList.add('active');
+        
+        // Extraire l'ID de l'étudiant
+        const studentId = row.querySelector('[name="attendance[]"]').className.match(/\d+/)[0];
+        const record = {
+          student_id: parseInt(studentId),
+          status: mapStatus[status],
+          notes: ''
+        };
+        row.querySelector('[name="attendance[]"]').value = JSON.stringify(record);
+      }
+    });
+  }
+  
+  function clearAll() {
+    document.querySelectorAll('.status-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    document.querySelectorAll('[name="attendance[]"]').forEach(input => {
+      input.value = '';
+    });
+  }
+</script>
+{% endblock %}

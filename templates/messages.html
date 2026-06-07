@@ -1,0 +1,600 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="chat-wrapper">
+  <div class="messages-chat-layout">
+    
+    <!-- Sidebar -->
+    <div class="chat-sidebar">
+      <div class="sidebar-header">
+        <h5>Messagerie</h5>
+        <div class="input-group input-group-sm">
+          <input type="text" class="form-control-premium w-100" placeholder="Rechercher..." id="chatSearch" style="padding: 0.5rem 1rem; border-radius: 12px; font-size: 0.8rem;">
+        </div>
+      </div>
+
+      <div class="flex-grow-1 overflow-y-auto discussions-list">
+        <!-- Folders Tab -->
+        <ul class="nav nav-pills nav-justified x-small p-2" id="chatFolders" role="tablist">
+          <li class="nav-item"><button class="nav-link active py-2 rounded-pill" id="inbox-tab" data-bs-toggle="pill" data-bs-target="#inbox-pane">📥 Reçus</button></li>
+          <li class="nav-item"><button class="nav-link py-2 rounded-pill" id="sent-tab" data-bs-toggle="pill" data-bs-target="#sent-pane">📤 Envoyés</button></li>
+        </ul>
+
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="inbox-pane">
+            {% if received_messages %}
+              {% for message in received_messages %}
+              <div class="chat-item {% if not message.is_read %}unread{% endif %}" onclick="selectMessage({{ message.id }}, 'received')">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="fw-bold text-dark small">{{ message.sender_name }}</span>
+                  <span class="x-small text-muted">{{ message.created_at[11:16] }}</span>
+                </div>
+                <div class="text-truncate small text-muted">{{ message.subject }}</div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-center p-5 text-muted x-small">Aucun message reçu</div>
+            {% endif %}
+          </div>
+
+          <div class="tab-pane fade" id="sent-pane">
+            {% if sent_messages %}
+              {% for message in sent_messages %}
+              <div class="chat-item" onclick="selectMessage({{ message.id }}, 'sent')">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="fw-bold text-dark small">À: {{ message.recipient_name or 'Administration' }}</span>
+                  <span class="x-small text-muted">{{ message.created_at[11:16] }}</span>
+                </div>
+                <div class="text-truncate small text-muted">{{ message.subject }}</div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-center p-5 text-muted x-small">Aucun message envoyé</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 d-grid gap-2">
+        <a href="{{ url_for('send_message_admin' if is_admin else 'send_message') }}" class="btn-premium btn-premium-main w-100 justify-content-center py-3">
+          ✉️ Nouveau
+        </a>
+        <button id="btnDeleteAllMessages" class="btn btn-outline-danger w-100 py-3" onclick="deleteAllMessages()" type="button">
+          🗑️ Effacer tout
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Chat Window -->
+    <div class="chat-main" id="chatWindow">
+      <!-- Empty State -->
+      <div id="chatEmptyState" class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-5">
+        <div class="display-1 text-muted opacity-10 mb-4" style="font-size: 8rem;">💬</div>
+        <h4 class="fw-bold text-dark mb-2">Vos discussions</h4>
+        <p class="text-muted small">Sélectionnez un message pour commencer la discussion.</p>
+      </div>
+
+      <!-- Chat Content -->
+      <div id="chatActiveContent" class="d-none flex-column h-100">
+        <!-- Header -->
+        <div class="chat-header">
+          <div class="d-flex align-items-center">
+            <div class="avatar bg-white text-primary rounded-circle d-flex align-items-center justify-content-center me-3 shadow-sm" style="width: 50px; height: 50px; font-weight: 800; font-size: 1.2rem; border: 2px solid #f0f9ff;">
+              <span id="chatHeaderInitial">?</span>
+            </div>
+            <div>
+              <h6 class="mb-0 fw-bold" id="chatHeaderName" style="font-size: 1.1rem; color: #1e293b;">Nom</h6>
+              <span class="x-small text-success">● En ligne</span>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-light rounded-circle p-2" id="btnDeleteChat" title="Supprimer">🗑️</button>
+            <button class="btn btn-light rounded-circle p-2" onclick="location.reload()" title="Actualiser">🔄</button>
+          </div>
+        </div>
+
+        <!-- Flow -->
+        <div class="chat-messages-flow" id="chatMessagesFlow">
+          <div class="text-center mb-4">
+            <span class="badge bg-white text-dark shadow-sm px-4 py-2 fw-bold rounded-pill border" id="chatDisplaySubject" style="color: var(--sky-blue) !important;">
+              Sujet
+            </span>
+          </div>
+          <div id="messagesContainer" class="d-flex flex-column gap-3"></div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="reply-area">
+          <div class="reply-container">
+            <textarea class="form-control" placeholder="Écrivez votre message..." id="replyTextarea" rows="1" style="resize: none;"></textarea>
+            <button class="btn-send" id="btnSendReply">
+              <i class="bi bi-send-fill"></i>
+            </button>
+          </div>
+          <div class="d-flex justify-content-between mt-3 px-2">
+            <span class="x-small text-muted" id="chatContextInfo" style="font-weight: 500; text-transform: none;"></span>
+            <a href="#" class="x-small fw-bold text-decoration-none" id="btnFullReply" style="color: var(--sky-blue);">Interface complète</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Styles for Chat UI -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --sky-blue: #0ea5e9;
+    --sky-blue-grad: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    --bg-mesh: radial-gradient(at 0% 0%, #e0f2fe 0px, transparent 50%),
+               radial-gradient(at 100% 0%, #f0f9ff 0px, transparent 50%),
+               radial-gradient(at 100% 100%, #e0e7ff 0px, transparent 50%),
+               radial-gradient(at 0% 100%, #f0f9ff 0px, transparent 50%);
+    --card-glass: rgba(255, 255, 255, 0.85);
+    --shadow-premium: 0 20px 50px rgba(14, 165, 233, 0.1);
+  }
+
+  body {
+    font-family: 'Poppins', sans-serif !important;
+    background-color: #f8fafc;
+    background-image: var(--bg-mesh);
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  .chat-wrapper {
+    width: 95%;
+    max-width: 1300px;
+    margin: 4vh auto;
+    height: 85vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .messages-chat-layout {
+    background: var(--card-glass);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border-radius: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: var(--shadow-premium);
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+  }
+
+  /* Sidebar */
+  .chat-sidebar {
+    width: 320px;
+    border-right: 1px solid rgba(14, 165, 233, 0.1);
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.4);
+  }
+
+  .sidebar-header {
+    padding: 2rem;
+    border-bottom: 1px solid rgba(14, 165, 233, 0.1);
+  }
+
+  .sidebar-header h5 {
+    font-weight: 900;
+    font-size: 1.5rem;
+    background: var(--sky-blue-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 1.5rem;
+  }
+
+  .chat-item {
+    padding: 1.5rem;
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-left: 4px solid transparent;
+  }
+
+  .chat-item:hover {
+    background: rgba(14, 165, 233, 0.05);
+    transform: translateX(5px);
+  }
+
+  .chat-item.active {
+    background: white;
+    border-left-color: var(--sky-blue);
+    box-shadow: 0 5px 15px rgba(14, 165, 233, 0.05);
+  }
+
+  .chat-item.unread {
+    background: rgba(14, 165, 233, 0.03);
+  }
+
+  .chat-item.unread .fw-bold { color: var(--sky-blue); }
+
+  /* Main Chat */
+  .chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: transparent;
+  }
+
+  .chat-header {
+    padding: 1.5rem 2.5rem;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(14, 165, 233, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .chat-messages-flow {
+    flex: 1;
+    padding: 2.5rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    background: rgba(248, 250, 252, 0.2);
+  }
+
+  .chat-bubble {
+    max-width: 70%;
+    padding: 1.25rem 1.75rem;
+    border-radius: 30px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    position: relative;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+    font-weight: 500;
+  }
+
+  .chat-bubble.received {
+    background: white;
+    color: #1e293b;
+    align-self: flex-start;
+    border-bottom-left-radius: 5px;
+    border: 1px solid rgba(0,0,0,0.03);
+  }
+
+  .chat-bubble.sent {
+    background: var(--sky-blue-grad);
+    color: white;
+    align-self: flex-end;
+    border-bottom-right-radius: 5px;
+    box-shadow: 0 10px 25px rgba(14, 165, 233, 0.25);
+  }
+
+  .reply-area {
+    padding: 2rem 2.5rem;
+    background: rgba(255, 255, 255, 0.8);
+    border-top: 1px solid rgba(14, 165, 233, 0.1);
+  }
+
+  .reply-container {
+    background: white;
+    border-radius: 25px;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    border: 1px solid #f0f9ff;
+  }
+
+  .reply-container textarea {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    font-weight: 600;
+    color: #1e293b;
+    padding: 0.5rem;
+  }
+
+  .btn-send {
+    background: var(--sky-blue-grad);
+    color: white;
+    width: 50px;
+    height: 50px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    box-shadow: 0 10px 20px rgba(14, 165, 233, 0.3);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .btn-send:hover {
+    transform: scale(1.1) rotate(-10deg);
+    box-shadow: 0 15px 30px rgba(14, 165, 233, 0.4);
+  }
+
+  .x-small { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  @media (max-width: 768px) {
+    .chat-wrapper {
+      margin: 0;
+      width: 100%;
+      height: 100vh;
+    }
+
+    .messages-chat-layout {
+      border-radius: 0;
+      border: none;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .chat-sidebar {
+      width: 100%;
+      border-right: none;
+      border-bottom: 1px solid rgba(14, 165, 233, 0.12);
+      max-height: 45vh;
+      min-height: auto;
+    }
+
+    .sidebar-header {
+      padding: 1rem;
+    }
+
+    .chat-sidebar .input-group {
+      margin-top: 0.75rem;
+    }
+
+    .chat-sidebar .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem 0;
+    }
+
+    .chat-sidebar .nav-link {
+      padding: 0.65rem 0.9rem;
+      font-size: 0.78rem;
+    }
+
+    .chat-main {
+      flex: 1;
+      min-height: 55vh;
+    }
+
+    .chat-header {
+      padding: 1rem 1.25rem;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .chat-header .d-flex.gap-2 {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .chat-messages-flow {
+      padding: 1.5rem;
+    }
+
+    .reply-area {
+      padding: 1rem 1.25rem;
+    }
+
+    .reply-container {
+      gap: 0.75rem;
+    }
+
+    .chat-item {
+      padding: 1rem 1rem;
+      border-left: 0;
+      border-radius: 18px;
+      margin: 0.35rem 0;
+    }
+
+    .chat-item.active {
+      border-left-color: transparent;
+      border-color: rgba(14, 165, 233, 0.18);
+      box-shadow: 0 10px 20px rgba(14, 165, 233, 0.08);
+    }
+
+    .chat-item.unread {
+      background: rgba(14, 165, 233, 0.05);
+    }
+
+    .chat-bubble {
+      max-width: 100%;
+    }
+
+    .btn-send {
+      width: 45px;
+      height: 45px;
+    }
+  }
+</style>
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<script>
+    const messagesData = {
+        received: {{ received_messages | tojson }},
+        sent: {{ sent_messages | tojson }},
+        currentUserId: {{ session.get('user_id') }}
+    };
+    
+    let currentActiveMessage = null;
+
+    function selectMessage(id, type) {
+        const msgList = messagesData[type];
+        const msg = msgList.find(m => m.id === id);
+        if (!msg) return;
+
+        currentActiveMessage = msg;
+
+        // UI Updates
+        document.getElementById('chatEmptyState').classList.add('d-none');
+        document.getElementById('chatActiveContent').classList.remove('d-none');
+        
+        // Header
+        const name = type === 'received' ? msg.sender_name : (msg.recipient_name || 'Administration');
+        document.getElementById('chatHeaderName').innerText = name;
+        document.getElementById('chatHeaderInitial').innerText = name.charAt(0).toUpperCase();
+        document.getElementById('chatDisplaySubject').innerText = msg.subject;
+        
+        // Context Info
+        let context = "";
+        if (msg.exam_label) context += `📌 Session: ${msg.exam_label}`;
+        if (msg.room_name) context += ` | 🏛️ Local: ${msg.room_name}`;
+        document.getElementById('chatContextInfo').innerText = context;
+
+        // Fetch and show the full thread
+        fetchThread(msg.id);
+
+        // Actions
+        document.getElementById('btnFullReply').href = `/messages/${msg.id}/reply`;
+        document.getElementById('btnDeleteChat').onclick = () => deleteMessage(msg.id);
+        
+        // Mark as read if received
+        if (type === 'received' && !msg.is_read) {
+            markAsRead(msg.id);
+        }
+
+        // Highlight active item
+        document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+        const activeItem = event.currentTarget;
+        if (activeItem && activeItem.classList.contains('chat-item')) {
+            activeItem.classList.add('active');
+            activeItem.classList.remove('unread');
+        }
+    }
+
+    function fetchThread(messageId) {
+        const flowContainer = document.getElementById('messagesContainer');
+        flowContainer.innerHTML = '<div class="text-center p-3"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
+        
+        fetch(`/api/messages/thread/${messageId}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    renderThread(data.messages);
+                } else {
+                    flowContainer.innerHTML = '<div class="alert alert-danger x-small m-3">Erreur de chargement de la discussion</div>';
+                }
+            });
+    }
+
+    function renderThread(messages) {
+        const flowContainer = document.getElementById('messagesContainer');
+        flowContainer.innerHTML = '';
+        
+        messages.forEach(msg => {
+            const isMe = msg.sender_id == messagesData.currentUserId;
+            const bubble = document.createElement('div');
+            bubble.className = `chat-bubble ${isMe ? 'sent' : 'received shadow-sm'}`;
+            bubble.innerHTML = `
+                <div class="message-body">${msg.message}</div>
+                <div class="x-small text-end mt-1 ${isMe ? 'text-white-50' : 'text-muted'}">${msg.created_at.substring(11, 16)}</div>
+            `;
+            flowContainer.appendChild(bubble);
+        });
+        
+        const flow = document.getElementById('chatMessagesFlow');
+        flow.scrollTop = flow.scrollHeight;
+    }
+
+    // Quick Reply Logic
+    document.getElementById('btnSendReply').addEventListener('click', sendInstantReply);
+    document.getElementById('replyTextarea').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendInstantReply();
+        }
+    });
+
+    function sendInstantReply() {
+        if (!currentActiveMessage) return;
+        
+        const text = document.getElementById('replyTextarea').value.trim();
+        if (!text) return;
+
+        const btn = document.getElementById('btnSendReply');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        const formData = new FormData();
+        formData.append('subject', currentActiveMessage.subject.startsWith('Re: ') ? currentActiveMessage.subject : 'Re: ' + currentActiveMessage.subject);
+        formData.append('message', text);
+
+        fetch(`/messages/${currentActiveMessage.id}/reply`, {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('replyTextarea').value = '';
+                document.getElementById('replyTextarea').style.height = 'auto';
+                // Add the new bubble instantly
+                const bubble = document.createElement('div');
+                bubble.className = 'chat-bubble sent';
+                bubble.innerHTML = `
+                    <div class="message-body">${text}</div>
+                    <div class="x-small text-end mt-1 text-white-50">À l'instant</div>
+                `;
+                document.getElementById('messagesContainer').appendChild(bubble);
+                const flow = document.getElementById('chatMessagesFlow');
+                flow.scrollTop = flow.scrollHeight;
+            } else {
+                alert('Erreur: ' + (data.message || 'Inconnue'));
+            }
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send-fill"></i>';
+        });
+    }
+
+    function markAsRead(id) {
+        fetch(`/messages/${id}/mark_read`, { method: 'POST' });
+    }
+
+    function deleteMessage(id) {
+        if (!confirm('Supprimer ce message ?')) return;
+        fetch(`/messages/${id}/delete`, { method: 'POST' })
+            .then(() => location.reload());
+    }
+
+    function deleteAllMessages() {
+        if (!confirm('Supprimer tous les messages ? Cette action est irréversible.')) return;
+        fetch('/messages/delete_all', { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Erreur lors de la suppression de tous les messages.');
+                }
+            });
+    }
+
+    function markNotificationAsRead(id) {
+        fetch(`/notifications/${id}/mark_read`, { method: 'POST' })
+            .then(() => location.reload());
+    }
+
+    // Auto-expand textarea
+    const textarea = document.getElementById('replyTextarea');
+    textarea.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+        if (this.scrollHeight > 150) {
+            this.style.overflowY = 'auto';
+            this.style.height = '150px';
+        } else {
+            this.style.overflowY = 'hidden';
+        }
+    });
+</script>
+{% endblock %}

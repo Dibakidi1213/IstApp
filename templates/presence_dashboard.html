@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container-fluid">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-md-8">
+      <h1 class="mb-2">
+        <i class="bi bi-calendar-check"></i> Gestion de Présence
+      </h1>
+      <p class="text-muted">
+        Bienvenue <strong>{{ user.username }}</strong> dans le module de présence des étudiants
+      </p>
+    </div>
+    <div class="col-md-4 text-end">
+      <div class="card bg-light">
+        <div class="card-body">
+          <p class="mb-0"><small class="text-muted">Connecté en tant que:</small></p>
+          <h6 class="mb-0">{{ user.username }}</h6>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fonctionnalités disponibles -->
+  <div class="row g-4">
+    
+    <!-- Pour les enseignants -->
+    {% if features.is_teacher %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm border-primary">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">👨‍🏫 Enseignants</h5>
+        </div>
+        <div class="card-body">
+          <ul class="list-unstyled">
+            <li class="mb-2">
+              <a href="{{ url_for('presence.record_attendance') }}" class="btn btn-sm btn-outline-primary w-100 mb-2">
+                📝 Enregistrer Présences
+              </a>
+              <small class="text-muted d-block">Prendre les présences pour vos cours</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.list_schedules') }}" class="btn btn-sm btn-outline-primary w-100 mb-2">
+                📅 Mes Horaires
+              </a>
+              <small class="text-muted d-block">Consulter les horaires et salles</small>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    <!-- Pour les chefs de section -->
+    {% if features.is_chef_section %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm border-success">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">👔 Chef de Section</h5>
+        </div>
+        <div class="card-body">
+          <ul class="list-unstyled">
+            <li class="mb-2">
+              <a href="{{ url_for('presence.list_subjects') }}" class="btn btn-sm btn-outline-success w-100 mb-2">
+                📚 Gérer Matières
+              </a>
+              <small class="text-muted d-block">Créer et modifier les matières</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.list_schedules') }}" class="btn btn-sm btn-outline-success w-100 mb-2">
+                🗓️ Gérer Horaires
+              </a>
+              <small class="text-muted d-block">Planifier les cours</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.assign_supervisors') }}" class="btn btn-sm btn-outline-success w-100 mb-2">
+                🔗 Assigner Superviseurs
+              </a>
+              <small class="text-muted d-block">Assigner surveillants aux examens</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.admin_attendance_report') }}" class="btn btn-sm btn-outline-success w-100 mb-2">
+                📊 Rapports
+              </a>
+              <small class="text-muted d-block">Consulter les statistiques</small>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    <!-- Pour les administrateurs -->
+    {% if features.is_admin %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm border-danger">
+        <div class="card-header bg-danger text-white">
+          <h5 class="mb-0">⚙️ Administrateur</h5>
+        </div>
+        <div class="card-body">
+          <ul class="list-unstyled">
+            <li class="mb-2">
+              <a href="{{ url_for('presence.list_subjects') }}" class="btn btn-sm btn-outline-danger w-100 mb-2">
+                📚 Matières
+              </a>
+              <small class="text-muted d-block">Gestion complète des matières</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.list_schedules') }}" class="btn btn-sm btn-outline-danger w-100 mb-2">
+                📅 Horaires
+              </a>
+              <small class="text-muted d-block">Gestion complète des horaires</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.admin_attendance_report') }}" class="btn btn-sm btn-outline-danger w-100 mb-2">
+                📊 Tous les Rapports
+              </a>
+              <small class="text-muted d-block">Rapports complets et exports</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.admin_attendance_stats') }}" class="btn btn-sm btn-outline-danger w-100 mb-2">
+                📈 Statistiques
+              </a>
+              <small class="text-muted d-block">Analyse détaillée des données</small>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    
+    <!-- Pour tous (Étudiants) -->
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm border-info">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">👨‍🎓 Vue Étudiant</h5>
+        </div>
+        <div class="card-body">
+          <ul class="list-unstyled">
+            <li class="mb-2">
+              <a href="{{ url_for('presence.my_attendance') }}" class="btn btn-sm btn-outline-info w-100 mb-2">
+                📋 Ma Présence
+              </a>
+              <small class="text-muted d-block">Consulter votre historique</small>
+            </li>
+            <li class="mb-2">
+              <a href="{{ url_for('presence.attendance_by_subject') }}" class="btn btn-sm btn-outline-info w-100 mb-2">
+                📚 Par Matière
+              </a>
+              <small class="text-muted d-block">Présences groupées par cours</small>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Statistiques rapides -->
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <div class="card bg-light">
+        <div class="card-header">
+          <h6 class="mb-0">📊 À propos du Module</h6>
+        </div>
+        <div class="card-body">
+          <div class="row text-center">
+            <div class="col-md-3">
+              <h5 class="text-primary">13</h5>
+              <p class="text-muted mb-0">Routes disponibles</p>
+            </div>
+            <div class="col-md-3">
+              <h5 class="text-success">11</h5>
+              <p class="text-muted mb-0">Templates HTML</p>
+            </div>
+            <div class="col-md-3">
+              <h5 class="text-info">4</h5>
+              <p class="text-muted mb-0">Tables intégrées</p>
+            </div>
+            <div class="col-md-3">
+              <h5 class="text-warning">∞</h5>
+              <p class="text-muted mb-0">Enregistrements possibles</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide rapide -->
+  <div class="row mt-4">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header bg-secondary text-white">
+          <h6 class="mb-0">💡 Guide Rapide</h6>
+        </div>
+        <div class="card-body">
+          <ol class="mb-0">
+            {% if features.is_chef_section %}
+            <li><strong>Chef de Section:</strong> Créez les matières et les horaires</li>
+            <li><strong>Enseignants:</strong> Enregistrez les présences après chaque cours</li>
+            <li><strong>Étudiants:</strong> Consultez votre historique</li>
+            <li><strong>Rapports:</strong> Générés automatiquement, export PDF/CSV possible</li>
+            {% elif features.is_teacher %}
+            <li><strong>Consultez</strong> vos horaires</li>
+            <li><strong>Enregistrez</strong> les présences après chaque cours</li>
+            <li><strong>Validez</strong> que tous les étudiants sont pointés</li>
+            {% else %}
+            <li><strong>Consultez</strong> votre historique de présence</li>
+            <li><strong>Vérifiez</strong> vos statistiques par matière</li>
+            <li><strong>Téléchargez</strong> vos rapports si besoin</li>
+            {% endif %}
+          </ol>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <h6 class="mb-0">📚 Documentation</h6>
+        </div>
+        <div class="card-body">
+          <ul class="list-unstyled">
+            <li class="mb-2">
+              📖 <a href="#" title="Lire le guide complet">Guide complet d'utilisation</a>
+            </li>
+            <li class="mb-2">
+              ⚡ <a href="#" title="Référence rapide">Référence rapide (2 pages)</a>
+            </li>
+            <li class="mb-2">
+              ❓ <a href="#" title="Questions fréquentes">Questions fréquentes (FAQ)</a>
+            </li>
+            <li class="mb-2">
+              🔧 <a href="#" title="Configuration">Configuration avancée</a>
+            </li>
+            <li class="mb-2">
+              📞 <a href="#" title="Support">Contacter le support</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+  .card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+  }
+  
+  .btn-sm {
+    font-size: 0.85rem;
+    padding: 0.35rem 0.75rem;
+  }
+  
+  .border-primary { border-left: 4px solid var(--bs-primary) !important; }
+  .border-success { border-left: 4px solid var(--bs-success) !important; }
+  .border-danger { border-left: 4px solid var(--bs-danger) !important; }
+  .border-info { border-left: 4px solid var(--bs-info) !important; }
+</style>
+
+{% endblock %}

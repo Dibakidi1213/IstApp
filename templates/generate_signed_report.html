@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">📄 Générer un rapport de paiement signé</h5>
+        <p class="text-muted mb-3">Sélectionnez une période d'examens paramétrée pour générer le rapport de paiement officiel avec en-tête ISTA</p>
+        
+        <form method="post" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Période d'examens *</label>
+            <select class="form-select" name="exam_period" required>
+              <option value="">Sélectionnez une période d'examens</option>
+              {% for period in exam_periods %}
+                <option value="{{ period['start_date'] }}|{{ period['end_date'] }}|{{ period['exam_label'] }}">
+                  {{ period['exam_label'] }} - Du {{ period['start_date_formatted'] }} au {{ period['end_date_formatted'] }}
+                  ({{ period['supervisor_count'] }} surveillants)
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Tarif de référence *</label>
+            <select class="form-select" name="rate_id" required>
+              <option value="">Sélectionnez un tarif</option>
+              {% for rate in rates %}
+                <option value="{{ rate['id'] }}">
+                  {{ rate['name'] }} - {{ "{:,.0f}".format(rate['amount']) }} {{ rate['currency'] }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">&nbsp;</label>
+            <button type="submit" class="btn btn-primary w-100">
+              📄 Générer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid mt-4">
+  <div class="row">
+    <div class="col-lg-10 offset-lg-1">
+      <div class="d-print-none mb-3 d-flex gap-2 flex-wrap">
+        <button class="btn btn-primary" onclick="window.print()">Imprimer</button>
+        <a href="{{ url_for('supervision_report_export', room_id=report.room_id, exam_id=report.exam_id) }}" class="btn btn-success">Télécharger DOCX</a>
+        <a href="{{ url_for('supervision_report_download_html', room_id=report.room_id, exam_id=report.exam_id) }}" class="btn btn-info">Télécharger HTML</a>
+        <a href="{{ url_for('supervisor_dashboard') }}" class="btn btn-secondary">Retour</a>
+      </div>
+
+      <div class="document-container bg-white shadow-sm p-4 p-md-5">
+        <div class="text-center border-bottom pb-3 mb-4">
+          <div class="mb-2 fw-bold">REPUBLIQUE DEMOCRATIQUE DU CONGO</div>
+          <div class="mb-3 fw-bold small">MINISTERE DE L'ENSEIGNEMENT SUPERIEUR, UNIVERSITAIRE, RECHERCHE SCIENTIFIQUE ET INNOVATION</div>
+          <img src="{{ url_for('static', filename=logo_path) }}" alt="Logo ISTA" class="print-logo mb-2">
+          <h3 class="mb-1">{{ raison_sociale }}</h3>
+          <div class="fw-semibold">PROCÈS-VERBAL DE SURVEILLANCE</div>
+        </div>
+
+        <table class="table table-bordered mb-4">
+          <tbody>
+            <tr>
+              <th style="width: 25%;">Session principale</th>
+              <td>{{ session_label or '-' }}</td>
+            </tr>
+            <tr>
+              <th>Année académique</th>
+              <td>{{ academic_year or '-' }}</td>
+            </tr>
+            <tr>
+              <th>Date de passation</th>
+              <td>
+                {% if exam_date %}
+                  {{ exam_date | date_fr_long }}
+                {% elif report.exam_date %}
+                  {{ report.exam_date | date_fr_long }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+            </tr>
+            <tr>
+              <th>Vacation / Local</th>
+              <td>{{ assignment_period_label or '-' }} / {{ report.room_name or '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="table-responsive mb-4">
+          <div class="fw-bold mb-2">Statistiques de Vacation</div>
+          <div class="text-muted small mb-2">Liste nominative issue du pointage, si disponible.</div>
+          <table class="table table-bordered align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Libellé des examens</th>
+                <th>Promotion</th>
+                <th>Nombre d'inscrits</th>
+                <th>Copies remises</th>
+                <th>Absents</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in report_rows %}
+              <tr>
+                <td>{{ row.exam_label }}</td>
+                <td>{{ row.promotion_name }}</td>
+                <td class="text-center">{{ row.enrolled_count }}</td>
+                <td class="text-center">{{ row.retrieved_copies }}</td>
+                <td class="text-center">{{ row.absent_count }}</td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted">Aucune ligne enregistrée.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-responsive mb-4">
+          <table class="table table-bordered align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Nom des absents</th>
+                <th>Promotion</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for student in absent_students %}
+              <tr>
+                <td>{{ student.full_name }}</td>
+                <td>{{ student.promotion_name }}</td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="2" class="text-center text-muted">Aucun absent signalé.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mb-4">
+          <div class="fw-bold mb-2">Observations</div>
+          <div class="border rounded p-3 observation-box">{{ report.notes or 'Néant' }}</div>
+        </div>
+
+        <div class="row g-3 mt-4">
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+              <div class="fw-bold mb-2">Autres surveillants</div>
+              {% if other_supervisors %}
+              <ul class="mb-0 ps-3">
+                {% for supervisor_name in other_supervisors %}
+                <li>{{ supervisor_name }}</li>
+                {% endfor %}
+              </ul>
+              {% else %}
+              <div>-</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+              <div class="fw-bold mb-2">Responsable /Chef de local</div>
+              <div>{{ report.room_leader_name or '-' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .document-container {
+    min-height: 100vh;
+  }
+
+  .print-logo {
+    max-height: 80px;
+  }
+
+  .observation-box {
+    min-height: 100px;
+    white-space: pre-wrap;
+  }
+
+  @media print {
+    @page { margin: 10mm; }
+    .d-print-none, nav, footer {
+      display: none !important;
+    }
+
+    .document-container {
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+  }
+</style>
+{% endblock %}

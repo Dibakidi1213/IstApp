@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- En-tête -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>📋 Présence par Locaux</h2>
+            {% if active_period %}
+            <p class="text-muted">
+                Période: <strong>{{ active_period.name }}</strong> 
+                ({{ active_period.start_date|date_fr }} au {{ active_period.end_date|date_fr }})
+            </p>
+            {% endif %}
+        </div>
+        {% if role == 'academique' %}
+            <a href="{{ url_for('academique_dashboard') }}" class="btn btn-outline-secondary">← Retour au Dashboard</a>
+        {% elif role == 'chef_section' %}
+            <a href="{{ url_for('chef_section_dashboard') }}" class="btn btn-outline-secondary">← Retour au Dashboard</a>
+        {% endif %}
+    </div>
+
+    <!-- Sélection du examen -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Sélectionnez un Examen</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-8">
+                    <select name="exam_id" class="form-select" required onchange="this.form.submit()">
+                        <option value="">-- Choisir un examen --</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}" {% if exam.id|string == selected_exam_id|string %}selected{% endif %}>
+                            {{ exam.label }} - {{ exam.exam_date|date_fr }} ({{ exam.session_type }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Liste des Locaux -->
+    {% if selected_exam_id %}
+    <div class="row g-3">
+        {% if rooms %}
+            {% for room in rooms %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">🏫 {{ room.name }}</h5>
+                        <div class="mb-3">
+                            <p class="mb-1"><small class="text-muted">Capacité:</small></p>
+                            <p class="mb-0"><strong>{{ room.benches * room.students_per_bench }} places</strong> 
+                                ({{ room.benches }} bancs × {{ room.students_per_bench }} étudiants)</p>
+                        </div>
+                        <div class="mb-3">
+                            <p class="mb-1"><small class="text-muted">Affectations:</small></p>
+                            <p class="mb-0">
+                                <span class="badge bg-info">{{ room.assigned_count|default(0) }} étudiants</span>
+                            </p>
+                        </div>
+                        <a href="{{ url_for('room_presence', room_id=room.id, exam_id=selected_exam_id) }}" 
+                           class="btn btn-primary btn-sm w-100">
+                            Voir Présence →
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="alert alert-warning">
+            Aucun local disponible.
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <strong>ℹ️ Sélectionnez un examen</strong> pour afficher la liste des locaux et accéder à la feuille de présence.
+    </div>
+    {% endif %}
+
+    <!-- Statistiques de présence journalière (si examen sélectionné) -->
+    {% if selected_exam_id %}
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0">📊 Résumé Affectations</h5>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-md-4">
+                    <h6>Total Locaux</h6>
+                    <h3>{{ rooms|length }}</h3>
+                </div>
+                <div class="col-md-4">
+                    <h6>Total Affectations</h6>
+                    <h3>
+                        {% set total_assigned = 0 %}
+                        {% for room in rooms %}
+                            {% set total_assigned = total_assigned + (room.assigned_count|default(0)) %}
+                        {% endfor %}
+                        {{ total_assigned }}
+                    </h3>
+                </div>
+                <div class="col-md-4">
+                    <h6>Capacité Totale</h6>
+                    <h3>
+                        {% set total_capacity = 0 %}
+                        {% for room in rooms %}
+                            {% set total_capacity = total_capacity + (room.benches * room.students_per_bench) %}
+                        {% endfor %}
+                        {{ total_capacity }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .card {
+        border: none;
+        transition: box-shadow 0.3s ease;
+    }
+    .card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+    }
+    .card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+    }
+    .badge {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+    }
+</style>
+
+{% endblock %}

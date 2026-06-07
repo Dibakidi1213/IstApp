@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Étudiants Enrôlés - Chef de Section{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Étudiants Enrôlés aux Examens</h4>
+        <span class="badge bg-primary">Section: {{ section_info.name }}</span>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label">Filtrer par promotion</label>
+                    <select name="promotion_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- Toutes les promotions --</option>
+                        {% for promo in promotions_list %}
+                        <option value="{{ promo.id }}" {% if selected_promo_id == promo.id %}selected{% endif %}>
+                            {{ promo.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    {% if selected_promo_id %}
+                    <a href="/chef-section/students-enrolled" class="btn btn-outline-secondary">Réinitialiser</a>
+                    {% endif %}
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <div><strong>Étudiants:</strong> {{ total_students }}</div>
+                    <div><strong>Enrôlements:</strong> {{ total_enrollments }}</div>
+                    <div><strong>Montant total:</strong> {{ "{:,.0f}".format(total_amount) }} CDF</div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">
+            <strong>Liste des enrôlements</strong>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Matricule</th>
+                            <th>Nom complet</th>
+                            <th>Promotion</th>
+                            <th>Examen</th>
+                            <th>Session</th>
+                            <th>N° reçu</th>
+                            <th class="text-center">Montant</th>
+                            <th>Date paiement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in enrollments %}
+                        <tr>
+                            <td>{{ item.matricule or '-' }}</td>
+                            <td>{{ item.full_name }}</td>
+                            <td>{{ item.promotion_name }}</td>
+                            <td>{{ item.exam_label }}</td>
+                            <td>{{ item.session_type or '-' }}</td>
+                            <td>{{ item.receipt_number }}</td>
+                            <td class="text-center">{{ "{:,.0f}".format(item.amount) }} {{ item.currency or 'CDF' }}</td>
+                            <td>{{ item.payment_date[:19] if item.payment_date else '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                Aucun étudiant enrôlé trouvé pour ce filtre.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

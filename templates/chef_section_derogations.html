@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3">Demandes de dérogation - Chef de Section</h1>
+      <p class="text-muted mb-0">Demandes limitées à votre section académique.</p>
+    </div>
+    <div>
+      <a href="{{ url_for('chef_section_dashboard') }}" class="btn btn-secondary">Retour au tableau de bord</a>
+    </div>
+  </div>
+
+  <form method="get" class="row g-3 mb-4">
+    <div class="col-sm-4">
+      <label class="form-label">Filtrer par statut</label>
+      <select name="status" class="form-select" onchange="this.form.submit();">
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>En attente</option>
+        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approuvées</option>
+        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejetées</option>
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Toutes</option>
+      </select>
+    </div>
+    <div class="col-sm-4 d-flex align-items-end">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="show_all" name="show_all" value="1" {% if show_all %}checked{% endif %} onchange="this.form.submit();">
+        <label class="form-check-label" for="show_all">Afficher toutes les demandes</label>
+      </div>
+    </div>
+  </form>
+
+  {% if derogations %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Étudiant</th>
+          <th>Promotion / Section</th>
+          <th>Examen</th>
+          <th>Statut</th>
+          <th>Soumis le</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in derogations %}
+        <tr>
+          <td><strong>{{ d.full_name }}</strong><br><small class="text-muted">{{ d.matricule or 'Pas de matricule' }}</small></td>
+          <td>{{ d.promotion_name or 'N/A' }}<br><small class="text-muted">{{ d.academic_section_name or 'Section inconnue' }}</small></td>
+          <td>{{ d.assignment.exam_label or 'N/A' }}<br><small class="text-muted">{{ d.room_name or (d.assignment.room_name or 'Aucun local') }}</small></td>
+          <td>
+            <span class="badge bg-{{ 'warning' if d.status == 'pending' else 'success' if d.status == 'approved' else 'danger' }}">{{ d.status_label }}</span>
+            {% if not d.matches_config %}<div><small class="text-danger">Hors configuration</small></div>{% endif %}
+          </td>
+          <td>{{ d.created_at or 'N/A' }}</td>
+          <td>
+            {% if d.status == 'pending' %}
+            <form method="post" action="{{ url_for('derogation_comment', derogation_id=d.id) }}">
+              <div class="mb-2">
+                <textarea name="chef_comment" class="form-control" placeholder="Ajouter un commentaire (optionnel)"></textarea>
+              </div>
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" name="chef_proposed" value="1" id="chef_proposed_{{ d.id }}">
+                <label class="form-check-label" for="chef_proposed_{{ d.id }}">Proposer au DG</label>
+              </div>
+              <button type="submit" class="btn btn-sm btn-warning">Enregistrer</button>
+            </form>
+            {% else %}
+              {% if d.chef_comment %}
+                <div><strong>Commentaire:</strong> {{ d.chef_comment }}</div>
+              {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-info">Aucune demande trouvée pour le filtre sélectionné.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .btn-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 0.8rem;
+    border-radius: 6px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  /* Dark mode support */
+  html[data-theme="dark"] .table-dark th {
+    background-color: #0f172a !important;
+    color: #94a3b8 !important;
+    border-color: #1e293b !important;
+  }
+  html[data-theme="dark"] code {
+    color: #7dd3fc !important;
+    background-color: #1e3a5f !important;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+</style>
+
+<!-- En-tête / Boutons haut -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <h5 class="card-title mb-0">👥 Liste des étudiants — <strong>{{ promotion.name }}</strong></h5>
+        <small class="text-muted">Promotion ID : <strong>{{ promotion.id }}</strong> &nbsp;|&nbsp; Total : <strong>{{ students|length }}</strong> étudiant{% if students|length != 1 %}s{% endif %}</small>
+      </div>
+      <div class="btn-group flex-wrap gap-1">
+        {% if students|length > 0 %}
+        <a href="{{ url_for('clear_promotion_students', promotion_id=promotion.id) }}"
+           class="btn btn-outline-danger btn-sm" title="Effacer tous les étudiants">
+          🗑️ Effacer tous
+        </a>
+        <a href="{{ url_for('download_promotion_students_xlsx', promotion_id=promotion.id) }}"
+           class="btn btn-outline-primary btn-sm" title="Télécharger la liste (XLSX)">
+          ⬇️ XLSX
+        </a>
+        {% endif %}
+        <a href="{{ url_for('promotions') }}" class="btn btn-outline-secondary btn-sm">
+          ← Retour
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Formulaire d'ajout -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <h6 class="card-title mb-3">➕ Ajouter un étudiant</h6>
+    <form method="post" class="row g-3">
+      <div class="col-md-4">
+        <label for="full_name" class="form-label">Nom complet <span class="text-danger">*</span></label>
+        <input type="text" class="form-control" id="full_name" name="full_name" required placeholder="Nom et prénom">
+      </div>
+      <div class="col-md-3">
+        <label for="matricule" class="form-label">Matricule</label>
+        <input type="text" class="form-control" id="matricule" name="matricule" placeholder="Auto">
+        <div class="form-text">Généré automatiquement si vide</div>
+      </div>
+      <div class="col-md-3">
+        <label for="sexe" class="form-label">Sexe</label>
+        <select class="form-select" id="sexe" name="sexe">
+          <option value="">-- Non spécifié --</option>
+          <option value="M">👨 Masculin</option>
+          <option value="F">👩 Féminin</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary w-100">✓ Ajouter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tableau des étudiants -->
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    {% if students %}
+    <div class="table-responsive">
+      <table class="table table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th style="width: 50px;" class="ps-3">#</th>
+            <th style="width: 150px;">Matricule</th>
+            <th>Nom complet</th>
+            <th style="width: 80px;" class="text-center">Sexe</th>
+            <th style="width: 100px;" class="text-center pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          <tr>
+            <td class="ps-3"><strong>{{ loop.index }}</strong></td>
+            <td><code>{{ student.matricule or '-' }}</code></td>
+            <td><strong>{{ student.full_name }}</strong></td>
+            <td class="text-center">
+              {% if student.sexe == 'M' %}
+                <span class="badge bg-primary">👨 M</span>
+              {% elif student.sexe == 'F' %}
+                <span class="badge bg-danger">👩 F</span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-center pe-3">
+              <div class="d-flex gap-1 justify-content-center">
+                <!-- Modifier -->
+                <a href="{{ url_for('edit_student', student_id=student.id) }}"
+                   class="btn btn-outline-warning btn-action-icon"
+                   title="Modifier {{ student.full_name }}">✏️</a>
+
+                <!-- Supprimer -->
+                <form action="{{ url_for('delete_student', student_id=student.id) }}"
+                      method="POST" class="d-inline"
+                      onsubmit="return confirm('Supprimer {{ student.full_name }} ? Cette action est irréversible.')">
+                  <button type="submit" class="btn btn-outline-danger btn-action-icon"
+                          title="Supprimer {{ student.full_name }}">🗑️</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="table-info">
+            <td colspan="5" class="text-center py-2 fw-bold">
+              📊 Total : <strong>{{ students|length }}</strong> étudiant{% if students|length != 1 %}s{% endif %}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info m-3">
+      <h6 class="alert-heading">ℹ️ Aucun étudiant</h6>
+      <p class="mb-0">Cette promotion ne contient aucun étudiant pour le moment.</p>
+      <hr>
+      <a href="{{ url_for('upload_students') }}" class="btn btn-sm btn-outline-primary">📤 Importer des étudiants</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

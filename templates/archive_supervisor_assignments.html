@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .config-sidebar-nav .nav-link {
+        color: #4a5568;
+        padding: 12px 20px;
+        border-radius: 10px;
+        margin-bottom: 5px;
+        font-weight: 600;
+        transition: all 0.2s;
+        border: 1px solid transparent;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .config-sidebar-nav .nav-link:hover {
+        background-color: #f7fafc;
+        color: var(--primary);
+    }
+    .config-sidebar-nav .nav-link.active {
+        background-color: white;
+        color: var(--primary);
+        border-color: #e2e8f0;
+        box-shadow: var(--shadow-sm);
+    }
+    .config-icon-box {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+    .card-config {
+        border-radius: 15px;
+        border: none;
+        box-shadow: var(--shadow-md);
+    }
+    .config-header {
+        background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 25px;
+    }
+</style>
+
+<div class="config-header shadow-lg d-flex justify-content-between align-items-center">
+    <div>
+        <h3 class="fw-bold mb-1">⚙️ Centre de Configuration</h3>
+        <p class="mb-0 opacity-75">Maintenance, archivage et gestion système de l'IST_ÉLISTUD</p>
+    </div>
+    <a href="{{ url_for('index') }}" class="btn btn-light btn-sm fw-bold px-3">
+        <i class="bi bi-house-door-fill me-1"></i> Dashboard
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Menu Latéral -->
+    <div class="col-md-3">
+        <div class="nav flex-column nav-pills config-sidebar-nav" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+            <button class="nav-link active" id="v-pills-archive-tab" data-bs-toggle="pill" data-bs-target="#v-pills-archive" type="button" role="tab">
+                <div class="config-icon-box bg-primary-subtle text-primary"><i class="bi bi-archive-fill"></i></div>
+                Archivage
+            </button>
+            <button class="nav-link" id="v-pills-tools-tab" data-bs-toggle="pill" data-bs-target="#v-pills-tools" type="button" role="tab">
+                <div class="config-icon-box bg-success-subtle text-success"><i class="bi bi-rocket-takeoff-fill"></i></div>
+                Outils & Maintenance
+            </button>
+            <button class="nav-link" id="v-pills-users-tab" data-bs-toggle="pill" data-bs-target="#v-pills-users" type="button" role="tab">
+                <div class="config-icon-box bg-info-subtle text-info"><i class="bi bi-people-fill"></i></div>
+                Utilisateurs
+            </button>
+            <button class="nav-link" id="v-pills-system-tab" data-bs-toggle="pill" data-bs-target="#v-pills-system" type="button" role="tab">
+                <div class="config-icon-box bg-secondary-subtle text-secondary"><i class="bi bi-cpu-fill"></i></div>
+                Système & À propos
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenu -->
+    <div class="col-md-9">
+        <div class="tab-content" id="v-pills-tabContent">
+            
+            <!-- Tab: Archivage -->
+            <div class="tab-pane fade show active" id="v-pills-archive" role="tabpanel">
+                <div class="card card-config">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-4 d-flex align-items-center">
+                            <span class="badge bg-primary-subtle text-primary me-2"><i class="bi bi-archive"></i></span>
+                            Archivage des Sessions
+                        </h5>
+                        
+                        <div class="row g-4">
+                            <div class="col-lg-7">
+                                <div class="bg-light p-4 rounded-4 border">
+                                    <h6 class="fw-bold mb-3">📦 Nouvelle Archive Surveillants</h6>
+                                    <form method="post">
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold">Date de la session</label>
+                                            <input type="date" class="form-control form-control-sm" name="exam_date" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold">Nom descriptif</label>
+                                            <input type="text" class="form-control form-control-sm" name="archive_name" placeholder="Ex: Session Janvier 2026" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold">Code de sécurité (Admin)</label>
+                                            <input type="password" class="form-control form-control-sm" name="admin_password" placeholder="Mot de passe requis" required autocomplete="current-password">
+                                        </div>
+                                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold py-2 shadow-sm">
+                                            Créer l'archive sécurisée
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div class="col-lg-5">
+                                <h6 class="fw-bold mb-3">📜 Accès Rapide</h6>
+                                <a href="{{ url_for('view_supervisor_archives') }}" class="btn btn-outline-primary w-100 mb-2 text-start d-flex align-items-center gap-2 py-3 rounded-3">
+                                    <i class="bi bi-shield-lock-fill fs-5"></i>
+                                    <div>
+                                        <div class="fw-bold small">Archives Surveillants</div>
+                                        <div class="x-small opacity-75">Historique des affectations</div>
+                                    </div>
+                                </a>
+                                <a href="{{ url_for('view_archives') }}" class="btn btn-outline-secondary w-100 text-start d-flex align-items-center gap-2 py-3 rounded-3">
+                                    <i class="bi bi-person-video2 fs-5"></i>
+                                    <div>
+                                        <div class="fw-bold small">Archives Étudiants</div>
+                                        <div class="x-small opacity-75">Historique par promotion</div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Outils & Maintenance -->
+            <div class="tab-pane fade" id="v-pills-tools" role="tabpanel">
+                <div class="card card-config">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-4 d-flex align-items-center text-success">
+                            <span class="badge bg-success-subtle text-success me-2"><i class="bi bi-rocket-takeoff"></i></span>
+                            Maintenance Avancée
+                        </h5>
+                        
+                        <div class="row g-4">
+                            <!-- Reset Section -->
+                            <div class="col-md-6">
+                                <div class="p-4 rounded-4 border border-danger bg-danger-subtle bg-opacity-10 h-100">
+                                    <h6 class="fw-bold text-danger mb-2"><i class="bi bi-trash-fill me-2"></i>Réinitialisation</h6>
+                                    <p class="x-small text-muted mb-4">Action critique pour vider les données temporaires et préparer une nouvelle session d'examen.</p>
+                                    <div class="alert alert-danger x-small py-2 border-0 mb-4">
+                                        <strong>⚠️ Attention :</strong> Toutes les affectations et présences en cours seront effacées.
+                                    </div>
+                                    <a href="{{ url_for('reset_data') }}" class="btn btn-danger btn-sm w-100 fw-bold">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Réinitialiser maintenant
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <!-- Backup Section -->
+                            <div class="col-md-6">
+                                <div class="p-4 rounded-4 border bg-light h-100 d-flex flex-column">
+                                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-cloud-arrow-up-fill me-2"></i>Sauvegardes</h6>
+                                    <p class="x-small text-muted mb-4">Sécurisez votre base de données en créant des points de restauration réguliers.</p>
+                                    <div class="mt-auto d-grid gap-2">
+                                        <a href="{{ url_for('backup_database') }}" class="btn btn-primary btn-sm fw-bold">
+                                            <i class="bi bi-plus-lg me-1"></i> Nouvelle Sauvegarde
+                                        </a>
+                                        <a href="{{ url_for('manage_backups') }}" class="btn btn-outline-primary btn-sm fw-bold">
+                                            <i class="bi bi-folder2-open me-1"></i> Gérer les fichiers
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Utilisateurs -->
+            <div class="tab-pane fade" id="v-pills-users" role="tabpanel">
+                <div class="card card-config">
+                    <div class="card-body p-4 text-center">
+                        <div class="mb-4">
+                            <i class="bi bi-shield-check text-info display-4"></i>
+                        </div>
+                        <h5 class="fw-bold mb-3 text-info">Contrôle des Accès</h5>
+                        <p class="text-muted small mx-auto mb-4" style="max-width: 400px;">
+                            Gérez les comptes administratifs, les agents de perception et les accès surveillants. Définissez les permissions pour chaque rôle.
+                        </p>
+                        <a href="{{ url_for('manage_users') }}" class="btn btn-info text-white fw-bold px-4 py-2 shadow-sm rounded-pill">
+                            <i class="bi bi-person-gear me-2"></i> Gérer l'annuaire utilisateur
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Système -->
+            <div class="tab-pane fade" id="v-pills-system" role="tabpanel">
+                <div class="card card-config">
+                    <div class="card-body p-4">
+                        <div class="row g-4">
+                            <!-- Stats -->
+                            <div class="col-12">
+                                <h6 class="fw-bold mb-3 border-bottom pb-2">📊 Statistiques Système</h6>
+                                <div class="row text-center g-3">
+                                    <div class="col-4">
+                                        <div class="p-3 bg-light rounded-3">
+                                            <div class="fw-bold fs-4 text-primary">{{ stats.total_promotions or 0 }}</div>
+                                            <div class="x-small text-muted fw-bold">PROMOTIONS</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="p-3 bg-light rounded-3">
+                                            <div class="fw-bold fs-4 text-success">{{ stats.total_students or 0 }}</div>
+                                            <div class="x-small text-muted fw-bold">ÉTUDIANTS</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="p-3 bg-light rounded-3">
+                                            <div class="fw-bold fs-4 text-info">{{ stats.total_assignments or 0 }}</div>
+                                            <div class="x-small text-muted fw-bold">AFFECTATIONS</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- About -->
+                            <div class="col-12">
+                                <h6 class="fw-bold mb-3 border-bottom pb-2">ℹ️ À propos du Portail</h6>
+                                <div class="card-text small text-muted" style="text-align: justify; line-height: 1.6;">
+                                    <p>
+                                        <strong>Ce portail constitue une plateforme numérique centralisée</strong> dédiée à la gestion, à la vérification et à la validation de l’éligibilité des étudiants aux différentes sessions d’examens organisées au sein de l’IST Mbanza-Ngungu.
+                                    </p>
+                                    <p>
+                                        De leur côté, les autorités académiques disposent d’un outil efficace pour le suivi, le contrôle et la prise de décision. Le portail vise également à réduire les erreurs humaines, limiter les fraudes et améliorer la communication entre les différents acteurs du milieu universitaire.
+                                    </p>
+                                    <div class="mt-3 p-3 bg-primary-subtle bg-opacity-10 rounded-3 border-start border-primary border-4">
+                                        <div class="fw-bold text-primary">IST_ÉLISTUD EXAM</div>
+                                        <div class="x-small">Version 2.0.1 Stable · Build 2026.04.24</div>
+                                        <div class="x-small opacity-75">Digitalisation du système éducatif · IST Mbanza-Ngungu</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-primary-subtle { background-color: rgba(13, 110, 253, 0.1); }
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1); }
+    .bg-info-subtle { background-color: rgba(13, 202, 240, 0.1); }
+    .bg-secondary-subtle { background-color: rgba(108, 117, 125, 0.1); }
+    .bg-danger-subtle { background-color: rgba(220, 53, 69, 0.1); }
+    .x-small { font-size: 0.75rem; }
+</style>
+{% endblock %}

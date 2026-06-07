@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 1.5rem;
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.2);
+  }
+
+  .table-premium {
+    margin-bottom: 0;
+  }
+
+  .table-premium thead th {
+    background-color: #f8f9fc;
+    border-bottom: 2px solid #e3e6f0;
+    color: #4e73df;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1rem;
+    padding: 1rem;
+  }
+
+  .table-premium tbody td {
+    padding: 1.2rem 1rem;
+    vertical-align: middle;
+    line-height: 1.4;
+    color: #5a5c69;
+    border-bottom: 1px solid #e3e6f0;
+  }
+
+  .section-icon-circle {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(78, 115, 223, 0.1) 0%, rgba(78, 115, 223, 0.2) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4e73df;
+    font-size: 1.3rem;
+  }
+
+  .badge-linked {
+    background-color: rgba(28, 200, 138, 0.1);
+    color: #1cc88a;
+    border: 1px solid rgba(28, 200, 138, 0.2);
+    padding: 0.4rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control-premium {
+    border-radius: 0.6rem;
+    border: 1px solid #d1d3e2;
+    padding: 0.6rem 1rem;
+  }
+
+  .action-btn {
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    transition: all 0.2s;
+    border: 1px solid #e3e6f0;
+    background: white;
+  }
+
+  .action-btn:hover {
+    background-color: #f8f9fc;
+    border-color: #e74a3b;
+    color: #e74a3b;
+    transform: translateY(-2px);
+  }
+</style>
+
+<div class="container admin-page-container">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="d-sm-flex align-items-center justify-content-between">
+        <div>
+          <h1 class="h3 mb-0 text-gray-800 fw-bold">🏛️ Sections Académiques</h1>
+          <p class="text-muted mb-0">Gérez les départements et les sections de l'institution.</p>
+        </div>
+        <div class="text-end">
+          <span class="badge bg-primary rounded-pill px-3 py-2 shadow-sm">
+            {{ sections|length }} Sections Enregistrées
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Formulaire d'ajout -->
+    <div class="col-lg-4">
+      <div class="card card-premium h-100">
+        <div class="card-premium-header" style="background: white; border-bottom: 1px solid #e3e6f0;">
+          <h6 class="mb-0 text-primary fw-bold">➕ Ajouter une Section</h6>
+        </div>
+        <div class="card-premium-body">
+          <form method="POST">
+            <input type="hidden" name="action" value="add">
+            <div class="mb-4">
+              <label class="form-label-premium">Nom de la section *</label>
+              <input type="text" name="name" class="form-control form-control-premium" placeholder="ex: Génie Informatique" required>
+              <div class="form-text small mt-2">Utilisez le nom complet ou une abréviation officielle.</div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-premium w-100 shadow-sm mt-2">
+              ✓ Enregistrer la Section
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des sections -->
+    <div class="col-lg-8">
+      <div class="card card-premium h-100">
+        <div class="card-premium-header">
+          <h6 class="mb-0 fw-bold">📋 Liste des Sections</h6>
+        </div>
+        <div class="card-body p-0">
+          {% if sections %}
+          <div class="table-responsive">
+            <table class="table table-premium align-middle">
+              <thead>
+                <tr>
+                  <th class="ps-4">Département / Section</th>
+                  <th class="text-center">Promotions liées</th>
+                  <th class="text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for section in sections %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center">
+                      <div class="section-icon-circle me-3">
+                        <span>🏛️</span>
+                      </div>
+                      <div>
+                        <div class="fw-bold text-dark fs-6">{{ section.name }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge-linked">
+                      📁 {{ section.promotion_count }} promotion{{ 's' if section.promotion_count > 1 }}
+                    </span>
+                  </td>
+                  <td class="pe-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                      <a href="{{ url_for('edit_section', section_id=section.id) }}" class="action-btn text-primary" title="Modifier" style="text-decoration: none;">
+                        ✏️
+                      </a>
+                      <form method="POST" class="d-inline" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette section ?')">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="section_id" value="{{ section.id }}">
+                        <button type="submit" class="action-btn text-danger border-0" title="Supprimer">
+                          🗑️
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-5">
+            <div class="mb-3 fs-1 opacity-25">🏛️</div>
+            <h5 class="text-muted fw-bold">Aucune section enregistrée</h5>
+            <p class="text-muted small">Ajoutez une section pour commencer à organiser vos promotions.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

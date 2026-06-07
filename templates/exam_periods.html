@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+    <!-- Header -->
+    <div class="col-md-12">
+        <div class="admin-page-header" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; padding: 2rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
+            <div class="admin-page-header-content">
+                <h1 class="h3 mb-1">📅 Périodes d'Examens</h1>
+                <p class="mb-0 opacity-75">Configurez les intervalles de dates pour les sessions d'examens.</p>
+            </div>
+            <div class="card bg-white bg-opacity-10 border-0 text-white shadow-none" style="min-width: 140px;">
+                <div class="card-body p-2 text-center">
+                    <div class="x-small opacity-75">Périodes Définies</div>
+                    <div class="h5 mb-0 fw-bold text-white">{{ periods|length }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Period Form -->
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <h6 class="mb-0 fw-bold">➕ Ajouter une période</h6>
+            </div>
+            <div class="card-body p-4 bg-light-subtle">
+                <form method="post">
+                    <input type="hidden" name="action" value="create">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Date de début *</label>
+                            <input type="date" class="form-control form-control-sm shadow-xs" name="start_date" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">Date de fin *</label>
+                            <input type="date" class="form-control form-control-sm shadow-xs" name="end_date" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">Session associée (Libellé)</label>
+                            <select class="form-select form-select-sm shadow-xs" name="label" id="label-select">
+                                <option value="">-- Choisir une session --</option>
+                                {% for exam in exams %}
+                                <option value="{{ exam.label }}">{{ exam.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary btn-sm w-100 py-2 fw-bold shadow-sm">✓ Enregistrer</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Periods Table -->
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white border-bottom py-3">
+                <h6 class="mb-0 fw-bold">📋 Liste des périodes configurées</h6>
+            </div>
+            <div class="card-body p-0">
+                {% if periods %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Date de Début</th>
+                                <th>Date de Fin</th>
+                                <th>Libellé / Session</th>
+                                <th class="text-center">Création</th>
+                                <th class="text-end pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for period in periods %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-primary">{{ period.start_date }}</td>
+                                <td class="fw-bold text-primary">{{ period.end_date }}</td>
+                                <td>
+                                    {% if period.label %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3">{{ period.label }}</span>
+                                    {% else %}
+                                    <span class="text-muted x-small italic">Aucun libellé</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center x-small text-muted">
+                                    {{ period.created_at[:10] if period.created_at else '-' }}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <div class="d-flex gap-1 justify-content-end">
+                                        <button class="btn btn-sm btn-light border" type="button" data-bs-toggle="collapse" data-bs-target="#edit_{{ period.id }}">✏️</button>
+                                        <form method="post" class="d-inline" onsubmit="return confirm('Supprimer cette période ?');">
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="period_id" value="{{ period.id }}">
+                                            <button class="btn btn-sm btn-light border text-danger" type="submit">🗑️</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <!-- Edit Form Collapse -->
+                            <tr class="collapse" id="edit_{{ period.id }}">
+                                <td colspan="5" class="bg-light p-4">
+                                    <div class="card border-primary shadow-sm">
+                                        <div class="card-body">
+                                            <form method="post">
+                                                <input type="hidden" name="action" value="update">
+                                                <input type="hidden" name="period_id" value="{{ period.id }}">
+                                                <div class="row g-3 align-items-end">
+                                                    <div class="col-md-3">
+                                                        <label class="form-label small fw-bold">Début</label>
+                                                        <input type="date" class="form-control form-control-sm" name="start_date" value="{{ period.start_date }}" required>
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        <label class="form-label small fw-bold">Fin</label>
+                                                        <input type="date" class="form-control form-control-sm" name="end_date" value="{{ period.end_date }}" required>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <label class="form-label small fw-bold">Libellé</label>
+                                                        <select class="form-select form-select-sm" name="label">
+                                                            <option value="">-- Aucun --</option>
+                                                            {% for exam in exams %}
+                                                            <option value="{{ exam.label }}" {% if period.label == exam.label %}selected{% endif %}>{{ exam.label }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-2">
+                                                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">✓ Mettre à jour</button>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="h1 text-muted mb-3 opacity-25">📅</div>
+                    <h5 class="text-muted">Aucune période configurée</h5>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .x-small { font-size: 0.75rem; }
+    .shadow-xs { box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .table th { font-weight: 700; text-transform: uppercase; letter-spacing: 0.025em; font-size: 0.75rem; }
+</style>
+{% endblock %}

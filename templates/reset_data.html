@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-md-8 mx-auto">
+    <div class="card shadow-sm border-danger">
+      <div class="card-body">
+        <h5 class="card-title text-danger">⚠️ Réinitialisation de la base de données</h5>
+        <div class="alert alert-danger">
+          <strong>Attention !</strong> Cette action est irréversible. Sélectionnez les types de données à supprimer :
+        </div>
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Types de données à supprimer :</label>
+            <div class="border rounded p-3 bg-light">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_presences" id="delete_presences">
+                <label class="form-check-label" for="delete_presences">
+                  <strong>Toutes les présences</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_assignments" id="delete_assignments">
+                <label class="form-check-label" for="delete_assignments">
+                  <strong>Toutes les affectations</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_exam_schedules" id="delete_exam_schedules">
+                <label class="form-check-label" for="delete_exam_schedules">
+                  <strong>Tous les horaires d'examens</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_exams" id="delete_exams">
+                <label class="form-check-label" for="delete_exams">
+                  <strong>Tous les examens/sessions</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_students" id="delete_students">
+                <label class="form-check-label" for="delete_students">
+                  <strong>Tous les étudiants</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_sections" id="delete_sections">
+                <label class="form-check-label" for="delete_sections">
+                  <strong>Toutes les sections</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_promotions" id="delete_promotions">
+                <label class="form-check-label" for="delete_promotions">
+                  <strong>Toutes les promotions</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_exam_promotions"
+                  id="delete_exam_promotions">
+                <label class="form-check-label" for="delete_exam_promotions">
+                  <strong>Tous les liens examens-promotions</strong>
+                </label>
+              </div>
+              <hr class="my-2">
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_enrollments" id="delete_enrollments">
+                <label class="form-check-label" for="delete_enrollments">
+                  <strong>Tous les paiements d'enrôlement</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_percepteur_assignments"
+                  id="delete_percepteur_assignments">
+                <label class="form-check-label" for="delete_percepteur_assignments">
+                  <strong>Toutes les affectations de percepteurs</strong>
+                </label>
+              </div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_supervisor_assignments" id="delete_supervisor_assignments">
+                <label class="form-check-label" for="delete_supervisor_assignments">
+                  <strong>Toutes les affectations de surveillants</strong>
+                </label>
+              </div>
+              <hr class="my-2">
+              <div class="small text-muted fw-bold mb-1">💰 Données Financières</div>
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="delete_fee_payments" id="delete_fee_payments">
+                <label class="form-check-label" for="delete_fee_payments">
+                  <strong>Tous les paiements de frais académiques</strong>
+                  <small class="text-muted d-block">Supprime uniquement les paiements, conserve les types de frais</small>
+                </label>
+              </div>
+              <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" name="delete_fee_types" id="delete_fee_types">
+                <label class="form-check-label" for="delete_fee_types">
+                  <strong>Tous les types/catégories de frais</strong>
+                  <small class="text-muted d-block">Supprime les types de frais, les tranches et les paiements associés</small>
+                </label>
+              </div>
+            </div>
+            <small class="text-muted d-block mt-2">Les locaux seront toujours conservés.</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Pour confirmer, tapez <strong>RESET</strong> :</label>
+            <input class="form-control" name="confirm" type="text" placeholder="RESET" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mot de passe administrateur *</label>
+            <input class="form-control" name="admin_password" type="password"
+              placeholder="Entrez votre mot de passe administrateur" required autocomplete="current-password">
+            <small class="text-muted">Vous devez entrer votre mot de passe administrateur pour confirmer cette
+              action.</small>
+          </div>
+          <div class="btn-group w-100">
+            <button type="submit" class="btn btn-danger">⚠️ Supprimer les données</button>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">❌ Annuler</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root {
+    --primary-gradient: linear-gradient(135deg, #4e73df 0%, #224abe 100%);
+    --card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.12);
+  }
+
+  .admin-page-container {
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+  }
+
+  .card-premium {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .card-premium-header {
+    background: var(--primary-gradient);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: none;
+  }
+
+  .card-premium-body {
+    padding: 1.5rem;
+  }
+
+  .btn-premium {
+    border-radius: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(78, 115, 223, 0.2);
+  }
+
+  .table-premium {
+    margin-bottom: 0;
+  }
+
+  .table-premium thead th {
+    background-color: #f8f9fc;
+    border-bottom: 2px solid #e3e6f0;
+    color: #4e73df;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1rem;
+    padding: 1rem;
+  }
+
+  .table-premium tbody td {
+    padding: 1.2rem 1rem;
+    vertical-align: middle;
+    color: #5a5c69;
+    border-bottom: 1px solid #e3e6f0;
+  }
+
+  .room-icon-circle {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(246, 194, 62, 0.1) 0%, rgba(246, 194, 62, 0.2) 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f6c23e;
+    font-size: 1.3rem;
+  }
+
+  .badge-capacity {
+    background-color: rgba(78, 115, 223, 0.1);
+    color: #4e73df;
+    border: 1px solid rgba(78, 115, 223, 0.2);
+    padding: 0.4rem 0.8rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+
+  .form-label-premium {
+    font-weight: 700;
+    color: #4e73df;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .form-control-premium, .form-select-premium {
+    border-radius: 0.6rem;
+    border: 1px solid #d1d3e2;
+    padding: 0.6rem 1rem;
+  }
+
+  .action-btn {
+    width: 35px;
+    height: 35px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    transition: all 0.2s;
+    border: 1px solid #e3e6f0;
+    background: white;
+    text-decoration: none;
+  }
+
+  .action-btn:hover {
+    background-color: #f8f9fc;
+    border-color: #4e73df;
+    color: #4e73df !important;
+    transform: translateY(-2px);
+  }
+
+  .stat-card-mini {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 0.5rem 1rem;
+    min-width: 110px;
+    text-align: center;
+  }
+
+  .stat-card-mini .label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    opacity: 0.8;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .stat-card-mini .value {
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  .x-small {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+</style>
+
+<div class="container admin-page-container">
+  <!-- En-tête -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card card-premium mb-0" style="background: var(--primary-gradient); color: white;">
+        <div class="card-body p-4 d-md-flex align-items-center justify-content-between">
+          <div>
+            <h1 class="h3 mb-1 fw-bold">🏠 Gestion des Locaux</h1>
+            <p class="mb-0 opacity-75">Configuration des salles d'examen et suivi d'occupation.</p>
+          </div>
+          <div class="d-flex gap-2 mt-3 mt-md-0">
+            <div class="stat-card-mini">
+              <div class="label">Locaux</div>
+              <div class="value">{{ stats.total_rooms or 0 }}</div>
+            </div>
+            <div class="stat-card-mini">
+              <div class="label">Places</div>
+              <div class="value">{{ stats.total_capacity or 0 }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtres et Actions -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card card-premium shadow-sm">
+        <div class="card-body p-3">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-9">
+              <form method="get" class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label-premium">📅 Date d'examen</label>
+                  <select name="date" class="form-select form-select-premium">
+                    <option value="">Toutes les dates...</option>
+                    {% for item in exam_dates %}
+                    <option value="{{ item['exam_date'] }}"
+                            {% if (selected_date and selected_date == item['exam_date']) or (not selected_date and exam_date == item['exam_date']) %}selected{% endif %}>
+                      {{ item['exam_date'] }}{% if item['period_label'] %} - {{ item['period_label'] }}{% endif %}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label-premium">🕒 Session</label>
+                  <select name="session_type" class="form-select form-select-premium">
+                    <option value="">Toutes</option>
+                    {% for s in sessions %}
+                    <option value="{{ s }}" {% if selected_session == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                  <button class="btn btn-primary btn-premium flex-grow-1" type="submit">🔍 Filtrer</button>
+                  <a class="btn btn-outline-secondary btn-premium" href="{{ url_for('rooms') }}">🔄</a>
+                </div>
+              </form>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-success btn-premium w-100" type="button" data-bs-toggle="collapse" data-bs-target="#addRoomCollapse">
+                ➕ Nouveau Local
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulaire d'ajout (Collapse) -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="collapse" id="addRoomCollapse">
+        <div class="card card-premium bg-light">
+          <div class="card-premium-body">
+            <h6 class="fw-bold text-success mb-4">📝 Ajouter un nouveau local</h6>
+            <form method="post" action="{{ url_for('rooms', date=exam_date, session_type=selected_session) if exam_date else url_for('rooms', session_type=selected_session) }}" class="row g-3 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label-premium">Nom du local</label>
+                <input class="form-control form-control-premium" name="name" required placeholder="Ex: Grand Amphithéâtre">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label-premium">Nombre de bancs</label>
+                <input class="form-control form-control-premium" name="benches" type="number" min="1" placeholder="0" required>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label-premium">Étudiants par banc</label>
+                <input class="form-control form-control-premium" name="per_bench" type="number" min="1" value="1" required>
+              </div>
+              <div class="col-md-2">
+                <button class="btn btn-success btn-premium w-100" type="submit">💾 Enregistrer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des locaux -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card card-premium">
+        <div class="card-premium-header">
+          <h6 class="mb-0 fw-bold">📋 État des Locaux</h6>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-premium align-middle">
+              <thead>
+                <tr>
+                  <th class="ps-4">Local</th>
+                  <th class="text-center">Configuration</th>
+                  <th class="text-center">Capacité</th>
+                  {% if exam_date and date_is_valid %}
+                  <th class="text-center">Occupation</th>
+                  <th class="text-center">Disponibilité</th>
+                  {% else %}
+                  <th class="text-center">Affectations</th>
+                  <th class="text-center">Sessions</th>
+                  {% endif %}
+                  <th class="text-end pe-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for room in rooms %}
+                <tr>
+                  <td class="ps-4">
+                    <div class="d-flex align-items-center">
+                      <div class="room-icon-circle me-3">
+                        <span>🏠</span>
+                      </div>
+                      <div>
+                        <div class="fw-bold text-dark fs-6">{{ room['name'] }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <div class="badge bg-light text-dark border px-3 py-2 fw-normal" style="border-radius: 8px;">
+                      {{ room['benches'] }} bancs × {{ room['students_per_bench'] }}
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge-capacity">{{ room['capacity'] }} places</span>
+                  </td>
+                  
+                  {% if exam_date and date_is_valid %}
+                  <td class="text-center">
+                    <div class="d-flex flex-column align-items-center gap-1">
+                      <div class="small fw-bold text-primary">{{ room.get('assigned_count', 0) }} affectés</div>
+                      <div class="x-small text-success">{{ room.get('present_count', 0) }} présents</div>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    {% set avail = room.get('available_seats', room['capacity']) %}
+                    <span class="badge {% if avail > 0 %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill px-3">
+                      {{ avail }} libres
+                    </span>
+                  </td>
+                  {% else %}
+                  <td class="text-center text-muted fw-bold">{{ room.get('total_assignments', 0) }}</td>
+                  <td class="text-center text-muted fw-bold">{{ room.get('exams_count', 0) }}</td>
+                  {% endif %}
+                  
+                  <td class="pe-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                      {% if exam_date and date_is_valid %}
+                      <div class="dropdown">
+                        <button class="action-btn text-primary dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown">
+                          🖨️
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2">
+                          <li><a class="dropdown-item py-2 rounded-2" href="{{ url_for('room_badges', room_id=room['id'], exam_date=exam_date, session_type=selected_session) }}">🎟️ Badges</a></li>
+                          <li><a class="dropdown-item py-2 rounded-2" href="{{ url_for('room_list', room_id=room['id'], exam_date=exam_date, session_type=selected_session) }}">📋 Liste Étudiants</a></li>
+                          <li><a class="dropdown-item py-2 rounded-2" href="{{ url_for('room_presence', room_id=room['id'], exam_date=exam_date, session_type=selected_session) }}">✓ Liste de Présence</a></li>
+                        </ul>
+                      </div>
+                      {% endif %}
+                      <a href="{{ url_for('edit_room', room_id=room['id']) }}" class="action-btn text-primary" title="Modifier">✏️</a>
+                      <a href="{{ url_for('delete_room', room_id=room['id']) }}" class="action-btn text-danger" onclick="return confirm('Supprimer ce local ?');" title="Supprimer">🗑️</a>
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="10" class="text-center py-5">
+                    <div class="text-muted">
+                      <div class="h1 mb-2 opacity-25">🏠</div>
+                      <p>Aucun local configuré pour le moment.</p>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

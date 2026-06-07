@@ -1,0 +1,91 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center no-print">
+  <div class="col-md-8">
+    <div class="text-center mb-4">
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer le reçu</button>
+      {% if student_view %}
+      <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary">Retour dashboard</a>
+      {% else %}
+      <a href="{{ url_for('enrollment_payment') }}" class="btn btn-outline-secondary">Nouveau paiement</a>
+      <a href="{{ url_for('enrollment_payments_history') }}" class="btn btn-outline-info">Historique</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-11 col-sm-10 col-md-6 col-lg-5">
+    <div class="shadow-sm mb-4 receipt-print-area" id="receipt">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="receipt-watermark" aria-hidden="true">
+      {% include 'enrollment_receipt_part.html' %}
+    </div>
+  </div>
+</div>
+
+<style>
+/* Taille réduite + interlignes serrés */
+.receipt-print-area { max-width: 320px; margin: 0 auto; }
+.receipt-print-area .receipt-card { line-height: 1.2; }
+.receipt-print-area .receipt-header { padding: 0.35rem 0.5rem !important; border-bottom: 2px solid #0d6efd !important; }
+.receipt-print-area .receipt-header-inner { margin-bottom: 0.2rem !important; }
+.receipt-print-area .receipt-logo { height: 38px !important; margin-right: 8px !important; }
+.receipt-print-area .receipt-title { font-size: 0.95rem !important; margin: 0 0 0.1rem 0 !important; line-height: 1.15; }
+.receipt-print-area .receipt-sub { font-size: 0.65rem !important; margin: 0 !important; line-height: 1.2; }
+.receipt-print-area .receipt-place { font-size: 0.6rem !important; }
+.receipt-print-area .receipt-hr { margin: 0.25rem 0 !important; }
+.receipt-print-area .receipt-heading { font-size: 0.85rem !important; margin: 0 !important; }
+.receipt-print-area .receipt-body { padding: 0.4rem 0.5rem !important; font-size: 0.8rem !important; }
+.receipt-print-area .receipt-row { margin-bottom: 0.15rem !important; }
+.receipt-print-area .receipt-line { margin: 0 0 0.15rem 0 !important; font-size: 0.75rem !important; line-height: 1.25; }
+.receipt-print-area .receipt-line:last-child { margin-bottom: 0 !important; }
+.receipt-print-area .receipt-muted { font-size: 0.7rem !important; }
+.receipt-print-area .receipt-qr { max-width: 100px !important; height: auto !important; border: 1px solid #000 !important; padding: 4px !important; background: #fff !important; }
+.receipt-print-area .receipt-sig { margin-top: 0.2rem !important; }
+.receipt-print-area .receipt-sig-line { margin: 0.15rem 0 0 !important; padding-top: 0.15rem !important; border-top: 1px solid #dee2e6 !important; font-size: 0.7rem !important; line-height: 1.2; }
+.receipt-print-area .receipt-footer { padding: 0.25rem 0.5rem !important; font-size: 0.6rem !important; }
+.receipt-print-area .badge { font-size: 0.65rem !important; }
+
+/* Filigrane (logo) */
+.receipt-print-area { position: relative; }
+.receipt-print-area .receipt-card { position: relative; z-index: 1; background: rgba(255,255,255,0.96); }
+.receipt-watermark {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  width: 70%;
+  max-width: 420px;
+  opacity: 0.06;
+  filter: grayscale(100%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media print {
+  .receipt-watermark { opacity: 0.04; max-width: 360px; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .no-print, nav, .btn, footer { display: none !important; }
+  body { background: white !important; margin: 0; padding: 0; padding-top: 0 !important; }
+  main.container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  .receipt-print-area { max-width: 280px !important; margin: 0 auto !important; }
+  .receipt-print-area .card { border: 1px solid #000 !important; box-shadow: none !important; }
+  .receipt-print-area .receipt-header { padding: 0.3rem 0.45rem !important; border-bottom: 1px solid #000 !important; }
+  .receipt-print-area .receipt-logo { height: 32px !important; margin-right: 6px !important; }
+  .receipt-print-area .receipt-title { font-size: 0.85rem !important; }
+  .receipt-print-area .receipt-sub { font-size: 0.6rem !important; }
+  .receipt-print-area .receipt-place { font-size: 0.55rem !important; }
+  .receipt-print-area .receipt-heading { font-size: 0.78rem !important; }
+  .receipt-print-area .receipt-hr { margin: 0.2rem 0 !important; }
+  .receipt-print-area .receipt-body { padding: 0.35rem 0.45rem !important; font-size: 0.72rem !important; }
+  .receipt-print-area .receipt-line { font-size: 0.7rem !important; margin-bottom: 0.12rem !important; }
+  .receipt-print-area .receipt-qr { max-width: 85px !important; padding: 3px !important; }
+  .receipt-print-area .receipt-footer { padding: 0.2rem 0.45rem !important; font-size: 0.55rem !important; }
+  .receipt-print-area .badge { font-size: 0.6rem !important; }
+}
+</style>
+{% endblock %}
+

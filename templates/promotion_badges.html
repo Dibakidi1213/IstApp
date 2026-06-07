@@ -1,0 +1,561 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    :root {
+        --badge-primary: #1e3a8a;
+        --badge-secondary: #3b82f6;
+        --badge-success: #10b981;
+        --badge-warning: #f59e0b;
+        --badge-danger: #ef4444;
+        --inst-blue: #007FFF;
+        --inst-yellow: #FFD700;
+    }
+
+    .badges-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0;
+        background: #fdfdfd;
+    }
+
+    /* Premium Header */
+    .badges-hero {
+        background: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 100%);
+        color: white;
+        padding: 5rem 2rem;
+        border-radius: 0 0 40px 40px;
+        margin-bottom: -60px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+    }
+
+    .badges-hero::before {
+        content: "";
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(255,215,0,0.15) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+
+    .badges-hero h1 {
+        font-size: 3rem;
+        font-weight: 850;
+        letter-spacing: -1.5px;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .stat-pill {
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 20px;
+        padding: 1.8rem;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .stat-pill:hover {
+        transform: translateY(-10px);
+        background: rgba(255, 255, 255, 0.12);
+        border-color: var(--inst-yellow);
+    }
+
+    /* Action Bar */
+    .action-bar {
+        background: white;
+        border-radius: 24px;
+        padding: 1.8rem;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.06);
+        margin: 0 2rem 3rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        position: relative;
+        z-index: 20;
+    }
+
+    .search-box {
+        position: relative;
+        flex: 1;
+        min-width: 350px;
+    }
+
+    .search-box input {
+        width: 100%;
+        padding: 1rem 1.5rem 1rem 3.5rem;
+        border-radius: 16px;
+        border: 2px solid #f1f5f9;
+        font-weight: 500;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+
+    .search-box input:focus {
+        border-color: var(--inst-blue);
+        box-shadow: 0 0 0 5px rgba(0, 127, 255, 0.1);
+        outline: none;
+    }
+
+    .search-box i {
+        position: absolute;
+        left: 1.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        font-size: 1.2rem;
+    }
+
+    /* Grid & Cards */
+    .badges-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 2.5rem;
+        padding: 0 2rem 5rem 2rem;
+    }
+
+    .badge-preview-card {
+        background: white;
+        border-radius: 30px;
+        overflow: hidden;
+        border: 1px solid #eef2f6;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        padding: 1.5rem;
+    }
+
+    .badge-preview-card:hover {
+        transform: translateY(-12px) scale(1.02);
+        box-shadow: 0 25px 50px rgba(0,0,0,0.1);
+    }
+
+    /* The Macaron Design */
+    .macaron-wrapper {
+        width: 140px;
+        height: 140px;
+        margin: 0 auto 1.5rem;
+        position: relative;
+        padding: 8px; /* Space for borders */
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        /* The requested yellow-blue borders */
+        border: 4px solid var(--inst-blue);
+        outline: 4px solid var(--inst-yellow);
+        outline-offset: -8px;
+    }
+
+    .macaron-content {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        overflow: hidden;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #f1f5f9;
+    }
+
+    .macaron-content img {
+        width: 80%;
+        height: auto;
+    }
+
+    .student-info {
+        text-align: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .student-name {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 0.4rem;
+        line-height: 1.2;
+    }
+
+    .student-matricule {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--inst-blue);
+        background: #f0f7ff;
+        padding: 0.3rem 1rem;
+        border-radius: 99px;
+        display: inline-block;
+        letter-spacing: 1px;
+    }
+
+    .assignment-tag {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .status-badge {
+        position: absolute;
+        top: 1.5rem;
+        right: 1.5rem;
+        padding: 0.4rem 0.8rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .status-assigned { background: #ecfdf5; color: #10b981; }
+    .status-unassigned { background: #fef2f2; color: #ef4444; }
+
+    .btn-print-action {
+        width: 100%;
+        padding: 1rem;
+        border-radius: 18px;
+        border: none;
+        background: #f8fafc;
+        color: #1e293b;
+        font-weight: 700;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+        margin-top: 1rem;
+    }
+
+    .btn-print-action:hover {
+        background: var(--inst-blue);
+        color: white;
+        transform: scale(1.02);
+    }
+
+    /* Floating UI */
+    .floating-print {
+        position: fixed;
+        bottom: 2.5rem;
+        right: 2.5rem;
+        z-index: 100;
+    }
+
+    .btn-fab {
+        width: 70px;
+        height: 70px;
+        border-radius: 35px;
+        background: var(--inst-yellow);
+        color: #1e1b4b;
+        border: none;
+        box-shadow: 0 12px 25px rgba(255, 215, 0, 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .btn-fab:hover {
+        transform: scale(1.15) rotate(15deg);
+        background: #facc15;
+    }
+
+    @media print {
+        .badges-hero, .action-bar, .btn-print-action, .floating-print, nav, .status-badge {
+            display: none !important;
+        }
+        .badges-grid {
+            padding: 0;
+            display: block;
+        }
+    }
+</style>
+
+<div class="badges-container">
+    <!-- Hero Section -->
+    <div class="badges-hero">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-start mb-5">
+                <div>
+                    <h1 class="mb-2">Identification Étudiante</h1>
+                    <p class="opacity-75 h4 fw-normal">{{ promotion.name }} • Gestion des Badges</p>
+                </div>
+                <button type="button" class="btn btn-outline-light rounded-pill px-4 fw-bold" onclick="history.back()">
+                    <i class="bi bi-arrow-left me-2"></i> Retour
+                </button>
+            </div>
+
+            <div class="row g-4 stats-row">
+                <div class="col-md-4">
+                    <div class="stat-pill">
+                        <div class="small text-uppercase opacity-75 fw-bold mb-2">Inscrits</div>
+                        <div class="h1 fw-black mb-0">{{ total_count }}</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-pill">
+                        <div class="small text-uppercase opacity-75 fw-bold mb-2">Enrôlés</div>
+                        <div class="h1 fw-black mb-0 text-warning">{{ assigned_count }}</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-pill">
+                        <div class="small text-uppercase opacity-75 fw-bold mb-2">Disponibles</div>
+                        <div class="h1 fw-black mb-0 text-info">{{ total_count - assigned_count }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="studentSearch" placeholder="Nom, postnom ou matricule de l'étudiant..." onkeyup="filterBadges()">
+        </div>
+        <div class="d-flex gap-3">
+            <button class="btn btn-primary fw-bold rounded-pill px-4" onclick="printAllBadges()">
+                <i class="bi bi-printer-fill me-2"></i> Imprimer Tout
+            </button>
+        </div>
+    </div>
+
+    <!-- Grid -->
+    {% if badges %}
+    <div class="badges-grid" id="badgesGrid">
+        {% for badge in badges %}
+        <div class="badge-preview-card" 
+             data-name="{{ badge.full_name|lower }}" 
+             data-matricule="{{ badge.matricule|lower }}">
+            
+            <span class="status-badge {% if badge.has_assignment %}status-assigned{% else %}status-unassigned{% endif %}">
+                {% if badge.has_assignment %}Assigné{% else %}Libre{% endif %}
+            </span>
+
+            <div class="macaron-wrapper">
+                <div class="macaron-content">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data={{ badge.id }}" alt="QR">
+                </div>
+            </div>
+
+            <div class="student-info">
+                <div class="student-name">{{ badge.full_name }}</div>
+                <div class="student-matricule">{{ badge.matricule }}</div>
+                
+                {% if badge.has_assignment %}
+                <div class="assignment-tag text-muted">
+                    <i class="bi bi-geo-alt-fill text-danger"></i>
+                    <span>{{ badge.room_name }} • Place #{{ badge.seat_number }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <button type="button" class="btn-print-action" onclick="printSingleBadge('{{ badge.id }}', '{{ badge.full_name }}', '{{ badge.matricule }}', '{{ badge.room_name if badge.has_assignment else '' }}', '{{ badge.seat_number if badge.has_assignment else '' }}')">
+                <i class="bi bi-qr-code-scan"></i> Imprimer Badge
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <div class="display-1 text-muted opacity-10 mb-4"><i class="bi bi-person-badge"></i></div>
+        <h3 class="text-muted fw-bold">Aucune donnée disponible</h3>
+        <p class="text-muted">Aucun étudiant n'est enregistré pour cette promotion.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Floating Print -->
+<div class="floating-print">
+    <button class="btn-fab" onclick="printAllBadges()" title="Tout Imprimer">
+        <i class="bi bi-printer-fill"></i>
+    </button>
+</div>
+
+<script>
+    function filterBadges() {
+        const input = document.getElementById('studentSearch');
+        const filter = input.value.toLowerCase();
+        const grid = document.getElementById('badgesGrid');
+        if (!grid) return;
+        const cards = grid.getElementsByClassName('badge-preview-card');
+
+        for (let i = 0; i < cards.length; i++) {
+            const name = cards[i].getAttribute('data-name');
+            const matricule = cards[i].getAttribute('data-matricule');
+            if (name.includes(filter) || matricule.includes(filter)) {
+                cards[i].style.display = "";
+            } else {
+                cards[i].style.display = "none";
+            }
+        }
+    }
+
+    function printSingleBadge(studentId, studentName, matricule, room, seat) {
+        const printWindow = window.open('', '', 'width=800,height=600');
+        const badgeHtml = generateBadgeHtml(studentId, studentName, matricule, room, seat);
+        
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Badge - ${studentName}</title>
+                    <style>
+                        body { margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; background: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+                        ${getBadgeStyles()}
+                    </style>
+                </head>
+                <body>
+                    ${badgeHtml}
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+        setTimeout(() => { printWindow.print(); }, 500);
+    }
+
+    function printAllBadges() {
+        const grid = document.getElementById('badgesGrid');
+        const cards = Array.from(grid.getElementsByClassName('badge-preview-card')).filter(c => c.style.display !== 'none');
+        if (cards.length === 0) return;
+
+        const printWindow = window.open('', '', 'width=1000,height=800');
+        let html = `
+            <html>
+                <head>
+                    <title>Impression Groupée</title>
+                    <style>
+                        body { margin: 0; padding: 10mm; background: white; font-family: 'Segoe UI', sans-serif; }
+                        .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }
+                        @media print { .print-grid { display: grid; } }
+                        ${getBadgeStyles()}
+                    </style>
+                </head>
+                <body>
+                    <div class="print-grid">
+        `;
+
+        cards.forEach((card) => {
+            const name = card.querySelector('.student-name').textContent;
+            const matricule = card.querySelector('.student-matricule').textContent;
+            const qrSrc = card.querySelector('.macaron-content img').src;
+            const id = qrSrc.split('data=')[1];
+            const roomInfo = card.querySelector('.assignment-tag span')?.textContent || '';
+            let room = '', seat = '';
+            if (roomInfo) {
+                const parts = roomInfo.split(' • Place #');
+                room = parts[0];
+                seat = parts[1];
+            }
+
+            html += generateBadgeHtml(id, name, matricule, room, seat);
+        });
+
+        html += `</div></body></html>`;
+        printWindow.document.write(html);
+        printWindow.document.close();
+        setTimeout(() => { printWindow.print(); }, 500);
+    }
+
+    function getBadgeStyles() {
+        return `
+            .badge-card {
+                width: 86mm;
+                height: 54mm;
+                background: white;
+                border: 1px solid #ddd;
+                border-radius: 4mm;
+                overflow: hidden;
+                position: relative;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                display: flex;
+                flex-direction: column;
+                page-break-inside: avoid;
+            }
+            .badge-header {
+                background: #1e3a8a;
+                color: white;
+                padding: 2mm 4mm;
+                text-align: center;
+                border-bottom: 3px solid #FFD700;
+            }
+            .inst-name { font-size: 10pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5mm; }
+            .badge-body {
+                flex: 1;
+                display: flex;
+                padding: 3mm;
+                position: relative;
+            }
+            .macaron-print {
+                width: 32mm;
+                height: 32mm;
+                border: 2mm solid #007FFF;
+                outline: 1.5mm solid #FFD700;
+                outline-offset: -3mm;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: white;
+                margin-right: 3mm;
+                overflow: hidden;
+            }
+            .macaron-print img { width: 75%; height: auto; }
+            .student-details {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+            .p-name { font-size: 11pt; font-weight: 800; color: #111; margin-bottom: 1mm; line-height: 1.1; }
+            .p-mat { font-size: 9pt; font-weight: 700; color: #1e3a8a; margin-bottom: 2mm; }
+            .p-info { font-size: 7pt; color: #555; line-height: 1.3; }
+            .p-room { font-weight: 700; color: #d946ef; }
+            .badge-footer {
+                background: #f8fafc;
+                padding: 1mm 4mm;
+                font-size: 6pt;
+                text-align: center;
+                color: #64748b;
+                border-top: 1px dashed #cbd5e1;
+            }
+            @media print {
+                body { background: white; padding: 0; }
+                .badge-card { box-shadow: none; border: 1px solid #eee; }
+            }
+        `;
+    }
+
+    function generateBadgeHtml(id, name, matricule, room, seat) {
+        return `
+            <div class="badge-card">
+                <div class="badge-header">
+                    <div class="inst-name">ÉliStud Exam • IST</div>
+                </div>
+                <div class="badge-body">
+                    <div class="macaron-print">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(id)}" alt="QR">
+                    </div>
+                    <div class="student-details">
+                        <div class="p-name">${name}</div>
+                        <div class="p-mat">MATRICULE: ${matricule}</div>
+                        <div class="p-info">
+                            <div><strong>SESSION:</strong> EXAMEN D'ÉTAT / IST</div>
+                            ${room ? `<div class="p-room">LOCAL: ${room} • PLACE: #${seat}</div>` : ''}
+                            <div style="margin-top: 1mm; font-size: 6pt; font-style: italic;">Valide pour l'année académique en cours</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="badge-footer">
+                    Accès : elistudexam@pythonanywhere.com • Login: Nom + 1234
+                </div>
+            </div>
+        `;
+    }
+</script>
+{% endblock %}
+

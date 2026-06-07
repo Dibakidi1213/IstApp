@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de Bord - Chef de Section{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- En-tête du Dashboard -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h1>📊 Tableau de Bord - Chef de Section</h1>
+                <div class="text-muted">
+                    <small>Section: <strong>{{ current_section.section_name if current_section else 'Non assignée' }}</strong></small>
+                </div>
+            </div>
+            <hr>
+        </div>
+    </div>
+
+    <!-- Cartes de Statistiques Rapides -->
+    <div class="row mb-4">
+        <div class="col-md-2">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">👥 Étudiants</h5>
+                    <h2>{{ total_students }}</h2>
+                    <small>Total de la section</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">💰 Payés</h5>
+                    <h2>{{ students_paid }}</h2>
+                    <small>{{ students_paid_percent }}%</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">⏳ Partiels</h5>
+                    <h2>{{ students_partial }}</h2>
+                    <small>Paiement incomplet</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-danger text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">❌ Impayés</h5>
+                    <h2>{{ students_unpaid }}</h2>
+                    <small>À recouvrer</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">📅 Examens</h5>
+                    <h2>{{ total_exams }}</h2>
+                    <small>Sessions planifiées</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-secondary text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">👨‍✈️ Surveillants</h5>
+                    <h2>{{ total_supervisors }}</h2>
+                    <small>Disponibles</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs Principal -->
+    <ul class="nav nav-tabs mb-4" id="dashboardTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="payment-tab" data-bs-toggle="tab" data-bs-target="#payment" type="button" role="tab">
+                💳 Situation Paiements
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="supervision-reports-tab" data-bs-toggle="tab" data-bs-target="#supervision-reports" type="button" role="tab">
+                📋 Procès Verbaux
+            </button>
+        </li>
+    </ul>
+
+    <!-- Contenu des Tabs -->
+    <div class="tab-content" id="dashboardTabContent">
+
+        <!-- 1. TAB PAIEMENTS -->
+        <div class="tab-pane fade show active" id="payment" role="tabpanel" aria-labelledby="payment-tab">
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">💳 Situation des Paiements</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if payment_data %}
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Matricule</th>
+                                                <th>Nom & Prénom</th>
+                                                <th>Examen</th>
+                                                <th>Local</th>
+                                                <th>N° Place</th>
+                                                <th>Frais</th>
+                                                <th>Payé</th>
+                                                <th>Reste</th>
+                                                <th>Statut</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for student_payment in payment_data[:50] %}
+                                            <tr class="status-{{ student_payment.status }}">
+                                                <td><strong>{{ student_payment.matricule }}</strong></td>
+                                                <td>{{ student_payment.full_name }}</td>
+                                                <td>{{ student_payment.exam_label }}</td>
+                                                <td>{{ student_payment.room_name or '-' }}</td>
+                                                <td>{{ student_payment.seat_number or '-' }}</td>
+                                                <td>{{ student_payment.enrollment_fee }} CDF</td>
+                                                <td class="text-success"><strong>{{ student_payment.amount_paid }} CDF</strong></td>
+                                                <td class="text-danger"><strong>{{ student_payment.remaining }} CDF</strong></td>
+                                                <td>
+                                                    {% if student_payment.status == 'paid' %}
+                                                        <span class="badge bg-success">✅ Payé</span>
+                                                    {% elif student_payment.status == 'partial' %}
+                                                        <span class="badge bg-warning">⏳ Partiel</span>
+                                                    {% else %}
+                                                        <span class="badge bg-danger">❌ Impayé</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% if payment_data|length > 50 %}
+                                <div class="alert alert-info mt-3">
+                                    <small>Affichage des 50 premiers résultats sur {{ payment_data|length }}</small>
+                                </div>
+                                {% endif %}
+                            {% else %}
+                            <div class="alert alert-info">
+                                <p class="mb-0">Aucune donnée de paiement disponible pour votre section.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. TAB PROCÈS VERBAUX -->
+        <div class="tab-pane fade" id="supervision-reports" role="tabpanel" aria-labelledby="supervision-reports-tab">
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">📋 Procès Verbaux de Surveillance d'Examens</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if supervision_reports %}
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Local</th>
+                                                <th>Examen</th>
+                                                <th>Période</th>
+                                                <th>Date</th>
+                                                <th>Chef de Salle</th>
+                                                <th>Statut</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for report in supervision_reports %}
+                                            <tr>
+                                                <td><strong>{{ report.room_name }}</strong></td>
+                                                <td>{{ report.exam_label }}</td>
+                                                <td>
+                                                    {% if report.session_type == 'matin' %}
+                                                        <span class="badge bg-warning text-dark">🌅 Matin</span>
+                                                    {% elif report.session_type == 'apres-midi' %}
+                                                        <span class="badge bg-info">🌤️ Après-midi</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">📅 Unique</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ report.exam_date }}</td>
+                                                <td>{{ report.room_leader_name }}</td>
+                                                <td>
+                                                    {% if report.status == 'submitted' %}
+                                                        <span class="badge bg-success">✅ Enregistré</span>
+                                                    {% elif report.status == 'draft' %}
+                                                        <span class="badge bg-warning">📝 Brouillon</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">❓ {{ report.status }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <a href="{{ url_for('supervision_report_print', room_id=report.room_id, exam_id=report.exam_id) }}" 
+                                                       class="btn btn-sm btn-primary" title="Afficher">
+                                                        👁️
+                                                    </a>
+                                                    <a href="{{ url_for('supervision_report_download_pdf', room_id=report.room_id, exam_id=report.exam_id) }}" 
+                                                       class="btn btn-sm btn-danger" title="Télécharger PDF">
+                                                        📥 PDF
+                                                    </a>
+                                                    <a href="{{ url_for('supervision_report_export', room_id=report.room_id, exam_id=report.exam_id) }}" 
+                                                       class="btn btn-sm btn-success" title="Télécharger DOCX">
+                                                        📑 DOCX
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-info">
+                                    <p class="mb-0">Aucun procès verbal enregistré pour le moment.</p>
+                                    <small>Les procès verbaux seront listés ici une fois que les surveillants les auront enregistrés.</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .status-paid { background-color: #f0fff4; }
+    .status-partial { background-color: #fffbf0; }
+    .status-unpaid { background-color: #fff5f5; }
+</style>
+{% endblock %}
